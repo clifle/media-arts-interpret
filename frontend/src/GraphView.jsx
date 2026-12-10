@@ -53,10 +53,15 @@ export default function GraphView() {
 
   return (
     <div>
-      <h2 style={{ marginBottom: 4 }}>Knowledge Graph</h2>
-      <div className="muted" style={{ marginBottom: 10 }}>
-        {info} · hover to focus, click an artwork (large red node) to open it.
+      <div className="section-head" style={{ marginTop: 26 }}>
+        <h2>Knowledge graph</h2>
+        <span className="count">{info}</span>
       </div>
+      <p className="muted" style={{ marginTop: 0 }}>
+        Artworks, people, institutions, statements, versions, rights, techniques,
+        countries and award editions. Hover a node to focus its neighbourhood;
+        click an artwork (large coloured node) to open it.
+      </p>
       <div id="cy" ref={ref} />
     </div>
   );

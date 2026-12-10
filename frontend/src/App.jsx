@@ -1,114 +1,126 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { NavLink, Route, Routes, useNavigate } from "react-router-dom";
 import { api } from "./api.js";
 import ArtworkView from "./ArtworkView.jsx";
 import GraphView from "./GraphView.jsx";
+import { Thumb } from "./Thumb.jsx";
 
-function Sidebar({ artworks, selectedId }) {
+function TopBar({ meta }) {
+  return (
+    <div className="topbar">
+      <NavLink to="/" className="brand">media arts<span className="dot">.</span>interpret</NavLink>
+      <nav className="topnav">
+        <NavLink to="/" end>Catalogue</NavLink>
+        <NavLink to="/graph">Knowledge graph</NavLink>
+      </nav>
+      {meta && (
+        <span className="stat">
+          {meta.artworks} works · {meta.graph_nodes} graph nodes · {meta.lenses} lenses
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Home({ artworks }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
-  const [results, setResults] = useState(null);
+  const [country, setCountry] = useState(null);
 
-  async function runSearch(e) {
-    e.preventDefault();
-    if (!q.trim()) { setResults(null); return; }
-    const r = await api.search(q, 15);
-    setResults(r.results);
-  }
+  const countries = useMemo(() => {
+    const c = {};
+    artworks.forEach((a) => { if (a.country) c[a.country] = (c[a.country] || 0) + 1; });
+    return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  }, [artworks]);
 
-  const list = results
-    ? results.filter((r) => r.new_artwork).map((r) => ({ id: r.artwork_id, title: r.title, m: r.text }))
-    : artworks;
+  const filtered = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return artworks.filter((a) => {
+      if (country && a.country !== country) return false;
+      if (!t) return true;
+      return (
+        a.title.toLowerCase().includes(t) ||
+        (a.artist || "").toLowerCase().includes(t) ||
+        (a.technique || "").toLowerCase().includes(t) ||
+        (a.country || "").toLowerCase().includes(t)
+      );
+    });
+  }, [artworks, q, country]);
 
   return (
-    <div className="sidebar">
-      <form onSubmit={runSearch}>
-        <input
-          className="search-box"
-          placeholder="Semantic search…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </form>
-      {results && (
-        <div className="pill" style={{ margin: "8px 4px" }}>
-          {list.length} matches · <a onClick={() => { setResults(null); setQ(""); }}>clear</a>
-        </div>
-      )}
-      <div style={{ marginTop: 8 }}>
-        {list.map((a) => (
-          <div
-            key={a.id}
-            className={"art-item" + (a.id === selectedId ? " active" : "")}
-            onClick={() => navigate(`/artwork/${a.id}`)}
-          >
-            <div className="t">{a.title}</div>
-            <div className="m">{a.artist || a.m || ""}{a.country ? ` · ${a.country}` : ""}</div>
+    <>
+      <section className="hero">
+        <div className="wrap">
+          <div className="kicker">VIDA · Art &amp; Artificial Life · Spain</div>
+          <h1>Reading media art through ten interpretive lenses.</h1>
+          <p>
+            A catalogue of {artworks.length} media artworks — from the VIDA Art &amp;
+            Artificial Life Awards and Spain-connected collections — with full
+            documentation, a knowledge graph, and ten perspectives through which to
+            read each work.
+          </p>
+          <div className="hero-search">
+            <input
+              placeholder="Search by title, artist, medium, country…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
           </div>
-        ))}
+          <div className="chips">
+            <span className={"chip" + (!country ? " on" : "")} onClick={() => setCountry(null)}>All</span>
+            {countries.map(([c, n]) => (
+              <span key={c} className={"chip" + (country === c ? " on" : "")} onClick={() => setCountry(country === c ? null : c)}>
+                {c} · {n}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="wrap">
+        <div className="section-head">
+          <h2>Catalogue</h2>
+          <span className="count">{filtered.length} works</span>
+        </div>
+        <div className="grid">
+          {filtered.map((a) => (
+            <article key={a.id} className="card" onClick={() => navigate(`/artwork/${a.id}`)}>
+              <div className="thumb" style={{ background: Thumb.css(a.id) }}>
+                {a.technique && <span className="tech">{a.technique.split(";")[0]}</span>}
+              </div>
+              <div className="body">
+                <div className="t">{a.title}</div>
+                <div className="a">{a.artist || "—"}</div>
+                <div className="meta">
+                  {[a.version, a.date, a.country].filter(Boolean).join(" · ")}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+        {filtered.length === 0 && <div className="center-note">No works match that search.</div>}
       </div>
-    </div>
+    </>
   );
 }
 
 export default function App() {
   const [artworks, setArtworks] = useState([]);
-  const [health, setHealth] = useState(null);
+  const [meta, setMeta] = useState(null);
 
   useEffect(() => {
     api.artworks().then(setArtworks).catch(() => {});
-    api.health().then(setHealth).catch(() => {});
+    api.health().then(setMeta).catch(() => {});
   }, []);
 
-  const hash = window.location.hash || "";
-  const selectedId = hash.includes("/artwork/")
-    ? hash.split("/artwork/")[1]
-    : null;
-
   return (
-    <div className="app">
-      <header>
-        <h1>Media Arts · Interpretation Platform</h1>
-        <nav>
-          <NavLink to="/" end>Artworks</NavLink>
-          <NavLink to="/graph">Knowledge Graph</NavLink>
-        </nav>
-        {health && (
-          <span className="pill" style={{ marginLeft: "auto" }}>
-            {health.artworks} works · {health.graph_nodes} nodes · {health.lenses} lenses
-          </span>
-        )}
-      </header>
-      <div className="layout">
-        <Sidebar artworks={artworks} selectedId={selectedId} />
-        <div className="main">
-          <Routes>
-            <Route path="/" element={<Welcome count={artworks.length} />} />
-            <Route path="/artwork/:id" element={<ArtworkView />} />
-            <Route path="/graph" element={<GraphView />} />
-          </Routes>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Welcome({ count }) {
-  return (
-    <div>
-      <h2>Interpreting {count} media artworks</h2>
-      <p className="muted">
-        A catalogue of media art (VIDA Art &amp; Artificial Life Awards and
-        Spain-connected works) with a knowledge graph, semantic search, and ten
-        interpretive lenses. Select an artwork, or explore the graph.
-      </p>
-      <p className="muted">
-        Each artwork is documented with: ID, title &amp; alternative titles;
-        artists / collaborators / technicians / designers / curators; creation
-        date; version, edition &amp; migration history; country/place; owner /
-        collection / institution; factual description; artist statement;
-        curatorial / producer statement; rights holder &amp; permitted uses.
-      </p>
-    </div>
+    <>
+      <TopBar meta={meta} />
+      <Routes>
+        <Route path="/" element={<Home artworks={artworks} />} />
+        <Route path="/artwork/:id" element={<div className="wrap"><ArtworkView /></div>} />
+        <Route path="/graph" element={<div className="wrap"><GraphView /></div>} />
+      </Routes>
+    </>
   );
 }
