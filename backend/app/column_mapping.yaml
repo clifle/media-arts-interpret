@@ -1,0 +1,65 @@
+# Declarative mapping: Excel column header -> canonical field.
+#
+# The ingestion engine lowercases/trims headers before matching, so entries here
+# should be lowercase. Each canonical field lists the header ALIASES that map to
+# it; add your real headers to the right list when your file grows.
+#
+# Multi-value cells (e.g. several artists) are split on `multi_value_delimiters`.
+
+settings:
+  # One row == one artwork (set to false later if you move to one-row-per-fact).
+  row_is_artwork: true
+  multi_value_delimiters: [";", "|", "\n"]
+  # Secondary split for "Name (role)" style cells, e.g. "Jane Doe (sound)".
+  role_in_parentheses: true
+
+# --- Simple scalar fields on the Artwork ---
+scalars:
+  title: [title, work, artwork, name, obra, título, titulo]
+  short_description: [description, short description, summary, descripción, descripcion, resumen]
+  creation_date: [date, creation date, year, date range, fecha, año, ano, fecha de creación]
+  place_of_production: [place, place of production, location, city, lugar, lugar de producción]
+  country: [country, pais, país]
+  version: [version, versión]
+  edition: [edition, edición, edicion]
+
+# --- People: value -> Person with a role. Column name implies the role. ---
+people:
+  artist: [artist, artists, artista, artistas, author, autor, creator]
+  collaborator: [collaborator, collaborators, colaborador, colaboradores]
+  technician: [technician, technicians, técnico, tecnico, tecnicos]
+  designer: [designer, designers, diseñador, disenador]
+  curator: [curator, curators, comisario, comisaria, curador]
+  producer: [producer, productor, producers]
+
+# --- Institutions / provenance ---
+institutions:
+  owner: [owner, current owner, propietario]
+  collection: [collection, colección, coleccion]
+  holding_institution: [holding institution, institution, museum, museo, institución]
+  producer_org: [production company, producing institution, productora]
+
+# --- Statements ---
+statements:
+  artist: [artist statement, declaración del artista, statement]
+  curatorial: [curatorial statement, curatorial text, texto curatorial]
+  producer: [producer statement, production notes]
+
+# --- Rights ---
+rights:
+  holder: [rights holder, copyright holder, rights, derechos, titular de derechos]
+  permitted_uses: [permitted uses, usage rights, usos permitidos]
+  license: [license, licence, licencia]
+
+# --- Version / migration history (free text parsed into events) ---
+history:
+  migration_history: [migration history, migration, historial de migración, migration notes]
+  version_history: [version history, editions, historial de versiones]
+
+# --- Media (URLs or file references) ---
+media:
+  document: [document, documents, pdf, documento, documentos]
+  video: [video, videos, vídeo]
+  audio: [audio, sound, sonido]
+  image: [image, images, photo, imagen, imagenes]
+  link: [link, links, url, urls, enlace, enlaces]
