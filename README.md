@@ -39,14 +39,40 @@ Core artwork fields: title, short factual description, creation date or date ran
 country/place of production, version, edition, current owner/holding institution,
 rights holder + permitted uses, artist & curatorial statements.
 
-## Staged build plan
+## Status — all stages implemented
 
-1. **Repo skeleton + schema + Excel ingestion** → structured dataset (no external services, verifiable with a sample file). ← current
-2. NetworkX graph + visualisation export.
-3. Neo4j sync.
-4. Embeddings + Qdrant retrieval.
-5. Lens engine + skill pages.
-6. Docker Compose deployment + docs.
+1. ✅ **Schema + Excel ingestion** — canonical `Artwork` model; column-mapped ingestion.
+2. ✅ **Catalogue harvest** — Fundación Telefónica OPAC (1,171 records) + the full
+   **VIDA Art & Artificial Life** corpus (151 works, editions 3–16) from the web,
+   enriched and mapped to the full per-artwork documentation schema.
+3. ✅ **Knowledge graph** — NetworkX (compute/viz) + optional Neo4j sync.
+4. ✅ **Embeddings + retrieval** — OpenAI embeddings + Qdrant, with a local
+   fake-embedder + in-memory store fallback (no keys/services needed).
+5. ✅ **Lens engine** — 10 editable interpretive lenses → per-artwork "skill pages".
+6. ✅ **FastAPI backend + React/Cytoscape frontend + Docker Compose**.
+
+## Run it
+
+**Local (no external services, no API key — uses the fake providers):**
+
+```bash
+# backend
+cd backend && uv venv --python 3.11 && uv pip install -e ".[dev]"
+.venv/bin/uvicorn app.platform.api:app --reload      # http://localhost:8000
+
+# frontend (separate shell)
+cd frontend && npm install && npm run dev             # http://localhost:5173
+```
+
+**Full stack with Neo4j + Qdrant + OpenAI:**
+
+```bash
+cp .env.example .env            # set OPENAI_API_KEY, AI_PROVIDER=openai
+docker compose up --build       # frontend :5173, backend :8000, neo4j :7474, qdrant :6333
+```
+
+The harvest/catalogue pipeline lives in `backend/app/harvester/` (see its README);
+the platform (graph, embeddings, lenses, API) in `backend/app/platform/`.
 
 ## Configuration
 

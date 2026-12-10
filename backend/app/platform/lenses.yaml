@@ -1,0 +1,111 @@
+# The 10 interpretive lenses (perspectives) through which each artwork is read.
+# Each lens is declarative: edit freely, add your own. `graph_focus` selects which
+# related node types to pull from the knowledge graph; `retrieval_query` seeds
+# semantic retrieval of related works; `prompt` is the reading template.
+#
+# Placeholders available in prompt/retrieval_query:
+#   {title} {artists} {date} {country} {technique} {description}
+#   {statements} {collections} {related_works} {graph_context}
+
+lenses:
+  - id: conservation_migration
+    name: "Conservation & Migration"
+    description: "Reads the work through time-based-media conservation: obsolescence, versions, migration, and what must be preserved to keep it alive."
+    graph_focus: [Version, Tag]
+    retrieval_query: "obsolescence hardware software migration preservation {technique}"
+    prompt: |
+      Read "{title}" ({date}, {country}) through a CONSERVATION & MIGRATION lens.
+      Medium/technique: {technique}. Versions on record: {statements}.
+      Consider: technological obsolescence, dependency on specific hardware/software,
+      what a future re-installation would require, and documentation gaps.
+      Ground every claim in the record; flag what is undocumented.
+
+  - id: provenance
+    name: "Provenance & Ownership"
+    description: "Follows ownership, award, collection and institutional custody."
+    graph_focus: [Institution, Edition, Rights]
+    retrieval_query: "collection owner institution award provenance {title}"
+    prompt: |
+      Read "{title}" through a PROVENANCE lens. Holding/awarding bodies:
+      {collections}. Trace how the work entered the VIDA context, who holds rights,
+      and custody implications. State only what the record supports.
+
+  - id: material_technical
+    name: "Material & Technical"
+    description: "Focuses on the apparatus: the systems, code, sensors, and physical materials."
+    graph_focus: [Tag]
+    retrieval_query: "system apparatus sensors code materials {technique}"
+    prompt: |
+      Read "{title}" through a MATERIAL & TECHNICAL lens. Technique: {technique}.
+      Describe the apparatus and technical systems the work depends on, and how its
+      materiality carries meaning. {description}
+
+  - id: authorship_collaboration
+    name: "Authorship & Collaboration"
+    description: "Examines distributed authorship: artists, collaborators, technicians, collectives."
+    graph_focus: [Person]
+    retrieval_query: "collaboration collective authorship {artists}"
+    prompt: |
+      Read "{title}" through an AUTHORSHIP & COLLABORATION lens.
+      People on record: {artists}. Discuss how authorship is distributed across
+      artists, collaborators and technical roles, and what the record omits.
+
+  - id: rights_access
+    name: "Rights & Access"
+    description: "Rights holders, permitted uses, and the politics of access/openness."
+    graph_focus: [Rights]
+    retrieval_query: "rights license open access permitted uses {title}"
+    prompt: |
+      Read "{title}" through a RIGHTS & ACCESS lens. Rights: {statements}.
+      Discuss permitted uses, openness vs. restriction, and access barriers for
+      future exhibition or study.
+
+  - id: art_historical
+    name: "Art-historical Context"
+    description: "Places the work in media-art / artificial-life art history."
+    graph_focus: [Edition, Tag, Country]
+    retrieval_query: "media art history artificial life movement {technique} {date}"
+    prompt: |
+      Read "{title}" ({date}) through an ART-HISTORICAL lens. Situate it within the
+      VIDA Art & Artificial Life awards and broader media-art currents
+      (robotics, a-life, generative, net art). Related works: {related_works}.
+
+  - id: curatorial_framing
+    name: "Curatorial Framing"
+    description: "How jury/curatorial framing positions the work."
+    graph_focus: [Person, Statement]
+    retrieval_query: "curatorial framing jury rationale exhibition {title}"
+    prompt: |
+      Read "{title}" through a CURATORIAL FRAMING lens. Curatorial/jury statement:
+      {statements}. Analyse how the framing positions the work and what it
+      foregrounds or omits.
+
+  - id: phenomenological
+    name: "Phenomenological / Viewer"
+    description: "The embodied encounter: perception, interaction, duration."
+    graph_focus: [Tag]
+    retrieval_query: "viewer experience interaction embodiment perception {title}"
+    prompt: |
+      Read "{title}" through a PHENOMENOLOGICAL lens. From {description}, describe
+      the embodied viewer encounter: interaction, duration, sensory register, and
+      how the work implicates the visitor.
+
+  - id: institutional_network
+    name: "Institutional / Network"
+    description: "The work within institutional and funding networks (Telefónica, ARCO, etc.)."
+    graph_focus: [Institution, Edition, Country]
+    retrieval_query: "institution funding network Telefónica ARCO {country}"
+    prompt: |
+      Read "{title}" through an INSTITUTIONAL / NETWORK lens. Collections/bodies:
+      {collections}. Discuss the institutional and funding network around the work
+      and what that context enables or constrains.
+
+  - id: ecological_biopolitical
+    name: "Ecological / Biopolitical"
+    description: "Life, biotech, ecology and the organic/synthetic boundary."
+    graph_focus: [Tag]
+    retrieval_query: "ecology biotechnology artificial life organic synthetic {technique}"
+    prompt: |
+      Read "{title}" through an ECOLOGICAL / BIOPOLITICAL lens. {description}
+      Discuss how the work addresses life, biotech, ecology, and the
+      organic/synthetic or natural/artificial boundary that defines VIDA.
