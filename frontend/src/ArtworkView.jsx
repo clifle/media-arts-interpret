@@ -131,7 +131,7 @@ export default function ArtworkView() {
                   <h4>Related works (this lens)</h4>
                   <div>
                     {page.related_works.map((r) => (
-                      <a key={r.id} className="badge" href={`/artwork/${r.id}`}>{r.label}</a>
+                      <a key={r.id} className="badge" href={`#/artwork/${r.id}`}>{r.label}</a>
                     ))}
                   </div>
                 </>

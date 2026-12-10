@@ -183,8 +183,34 @@ class LensEngine:
             related_works=related, graph_focus_nodes=focus_nodes,
         )
 
-    def render_all(self, art: Artwork) -> list[LensPage]:
-        return [self.render(art, lens) for lens in self.lenses]
+    def render_all(self, art: Artwork, fast: bool = False) -> list[LensPage]:
+        if not fast:
+            return [self.render(art, lens) for lens in self.lenses]
+        # Fast path (for static export): compute related works ONCE via the graph,
+        # skip per-lens retrieval. Readings still differ per lens via the prompt.
+        shared = [
+            {"id": r["id"], "label": r["label"], "why": "shares " + ", ".join(r["via"][:2])}
+            for r in self.kg.shared_connections(art.id)[:4]
+        ]
+        pages = []
+        ctx0 = self._artwork_context(art)
+        for lens in self.lenses:
+            ctx = dict(ctx0)
+            focus_nodes = self._graph_focus(art.id, lens.graph_focus)
+            ctx["related_works"] = "; ".join(r["label"] for r in shared)
+            ctx["graph_context"] = "; ".join(f"{n['label']} [{n['type']}]" for n in focus_nodes)
+            ctx["lens_name"] = lens.name
+            ctx["lens_desc"] = lens.description
+            prompt = lens.prompt.format(**{k: ctx.get(k, "") for k in [
+                "title", "artists", "date", "country", "technique", "description",
+                "statements", "collections", "related_works", "graph_context"]})
+            reading = self.llm.generate(SYSTEM, prompt, ctx)
+            pages.append(LensPage(
+                lens_id=lens.id, lens_name=lens.name, artwork_id=art.id,
+                artwork_title=art.title, reading=reading,
+                related_works=shared, graph_focus_nodes=focus_nodes,
+            ))
+        return pages
 
 
 if __name__ == "__main__":

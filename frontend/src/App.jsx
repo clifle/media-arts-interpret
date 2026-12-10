@@ -22,7 +22,6 @@ function Sidebar({ artworks, selectedId }) {
 
   return (
     <div className="sidebar">
-      <UploadBox onDone={() => window.location.reload()} />
       <form onSubmit={runSearch}>
         <input
           className="search-box"
@@ -52,29 +51,6 @@ function Sidebar({ artworks, selectedId }) {
   );
 }
 
-function UploadBox({ onDone }) {
-  const [msg, setMsg] = useState("");
-  async function onFile(e) {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    setMsg("Ingesting…");
-    try {
-      const r = await api.upload(f);
-      setMsg(`Ingested ${r.ingested} artworks`);
-      onDone?.();
-    } catch (err) {
-      setMsg("Upload failed");
-    }
-  }
-  return (
-    <div className="upload">
-      <label className="pill">Upload Excel dataset</label>
-      <input type="file" accept=".xlsx,.xls" onChange={onFile} />
-      {msg && <div className="pill" style={{ marginTop: 6 }}>{msg}</div>}
-    </div>
-  );
-}
-
 export default function App() {
   const [artworks, setArtworks] = useState([]);
   const [health, setHealth] = useState(null);
@@ -84,8 +60,9 @@ export default function App() {
     api.health().then(setHealth).catch(() => {});
   }, []);
 
-  const selectedId = window.location.pathname.startsWith("/artwork/")
-    ? window.location.pathname.split("/artwork/")[1]
+  const hash = window.location.hash || "";
+  const selectedId = hash.includes("/artwork/")
+    ? hash.split("/artwork/")[1]
     : null;
 
   return (

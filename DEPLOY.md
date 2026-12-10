@@ -1,10 +1,41 @@
-# Deploying the platform online
+# Deploying the interface online
 
-The app is packaged to deploy as **one public web service** (the FastAPI backend
-serves both the API and the built React frontend). It needs **no database** — it
-uses the built-in NetworkX graph and an in-memory vector store, and the catalogue
-data is committed in `backend/data/`. It runs with **no API key** (offline
-fallbacks); add an OpenAI key later for real AI lens readings.
+## Recommended: GitHub Pages (free, static, like clifle.github.io/FOMO-events)
+
+The interface is a **static site** — the whole catalogue (175 artworks, the
+knowledge graph, and all 1,750 lens pages) is baked into
+`frontend/public/catalogue.json`, so it runs with **no server and no API key**.
+
+A GitHub Actions workflow (`.github/workflows/pages.yml`) builds and publishes it
+automatically. One-time setup:
+
+1. In the repo on GitHub: **Settings ▸ Pages ▸ Build and deployment ▸ Source =
+   "GitHub Actions"**.
+2. That's it — the workflow already ran on push. Your site is at:
+   **https://clifle.github.io/media-arts-interpret/**
+3. Every future push to `main` rebuilds and redeploys automatically.
+
+To regenerate the baked data after changing the catalogue or lenses:
+
+```bash
+cd backend && python -m app.platform.export_static --out ../frontend/public/catalogue.json
+```
+
+Build locally to preview the exact static output:
+
+```bash
+cd frontend && npm install && npm run build && npm run preview
+```
+
+---
+
+## Full dynamic version (optional): one web service with live AI
+
+If you want the **live backend** (Excel upload, real OpenAI lens readings,
+Neo4j/Qdrant), deploy the FastAPI app, which also serves the frontend. It needs
+**no database** by default (built-in graph + in-memory vectors); the catalogue
+data is committed in `backend/data/`. Runs with **no API key** (offline
+fallbacks); add an OpenAI key for real AI readings.
 
 ## Easiest: Render (free, one file, no CLI) — recommended
 
