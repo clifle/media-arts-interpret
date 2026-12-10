@@ -55,3 +55,57 @@ cursor-boundary duplicates removed on ingest).
 - The portal is a public "consulta" (consultation) interface. This harvester is for
   academic/research use. Respect the institution's terms of use and do not increase
   the request rate.
+
+## Full detail harvest + Spain/technology filter + Excel export
+
+Three further steps turn the raw harvest into the curated Excel:
+
+```bash
+# 1. Harvest every record's detail (ficha) fields. Walks the detail view's
+#    "Posterior" cursor; resumable; ~1,171 records. Requires the Playwright
+#    Chromium lib path (see run_harvest.sh).
+python -m app.harvester.run_detail --out data/harvest/ft_detail.jsonl --expected 1171
+
+# 2. Inspect the Spain + technology filter (threshold sweep + samples).
+python -m app.harvester.filter_spain --detail data/harvest/ft_detail.jsonl
+
+# 3. Export the curated Excel (works sheet + full audit sheet).
+python -m app.harvester.export_excel \
+    --detail data/harvest/ft_detail.jsonl \
+    --out data/harvest/spanish-media-art-works.xlsx --min-metadata 1
+```
+
+### What the detail harvest found
+
+- **1,171 records**, all with `inventory_number`, `author`, `collection`.
+- **Sparse cataloguing**: `Técnica`/`Material` are empty for all but one record;
+  dates on 82, measurements on 183, a descriptive `Comentario` on 86.
+- Collections: **Arte** (all), **TELOS** (409), **Figuración Renovadora** (67),
+  **Cubismo** (41). There is **no "VIDA" collection** in this archive.
+- It is predominantly a **Spanish fine-art collection** (Chillida, Tàpies,
+  Gordillo, Fontcuberta, Arroyo, ...), not a born-digital media-art archive.
+
+### The filter (`filter_spain.py`)
+
+Because the catalog has **no country or medium field**, "connected with Spain"
+and "related to technological development" are inferred transparently:
+
+- **Spain axis** (any of): Spain/place/institution terms in title+comment, a
+  known Spanish author, or a Spanish-context collection (TELOS / Figuración
+  Renovadora / Cubismo).
+- **Technology axis**: real technology terms in the **content** (title, other
+  titles, comment, technique, material). TELOS membership alone does *not*
+  satisfy this axis — otherwise still-life paintings in TELOS would pass.
+- **Metadata-quality score**: +3 comment, +1 each for date / measurements /
+  technique-or-material / multiple collections.
+
+Keep = Spain ∧ technology ∧ `metadata_score ≥ min_metadata`. Every kept record
+carries its matched signals so inclusion is auditable; the Excel's
+`all_filter_audit` sheet lists all 1,171 with their reasons.
+
+At `min_metadata=1` this keeps **26 works** (Elena Asins — computer/generative
+art pioneer; Joan Fontcuberta; Thomas Ruff; Günther Förg; Antonio Saura;
+Darío Villalba). Raise `--min-metadata` for a stricter set.
+
+> The filter vocabularies (`SPAIN_TERMS`, `TECH_TERMS`, `SPANISH_AUTHORS`) are
+> plain lists — extend them to widen or sharpen the selection.

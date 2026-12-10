@@ -22,10 +22,12 @@ data/media/
 backend/tests/data/
 backend/samples/
 
-# Full harvested datasets (large, re-generatable). Keep only the small sample.
+# Full harvested datasets (large, re-generatable). Keep the small samples and
+# the final curated Excel so reviewers can open results without re-harvesting.
 backend/data/harvest/*.jsonl
-backend/data/harvest/*.xlsx
 !backend/data/harvest/samples/
+# keep the curated Excel of filtered works at the top level too
+!backend/data/harvest/spanish-media-art-works.xlsx
 
 # Node / frontend
 node_modules/
