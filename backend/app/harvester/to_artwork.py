@@ -90,7 +90,7 @@ def vida_to_artwork(w: dict) -> Artwork:
     main_title, alt_titles = _parse_title(raw_title)
     art_id = _slug(edition, main_title)
 
-    # People: artists (+ collective) and jury curators.
+    # People: artists (+ collective), collaborators, and jury curators.
     members, collective = _split_people(w.get("artist") or "")
     people: list[Person] = []
     for name in members:
@@ -104,6 +104,13 @@ def vida_to_artwork(w: dict) -> Artwork:
                 role_label="collective / group",
             )
         )
+    # Collaborators extracted during merge (members of a named collective, etc.).
+    for collab in w.get("collaborators") or []:
+        if collab and collab not in members:
+            people.append(
+                Person(id=_slug("collab", collab), name=collab,
+                       role=RoleType.COLLABORATOR)
+            )
     for juror in VIDA_JURIES.get(edition, []):
         people.append(
             Person(
@@ -112,6 +119,11 @@ def vida_to_artwork(w: dict) -> Artwork:
                 role=RoleType.CURATOR,
                 role_label="VIDA jury",
             )
+        )
+    for extra_curator in w.get("curators_extra") or []:
+        people.append(
+            Person(id=_slug("curator", extra_curator), name=extra_curator,
+                   role=RoleType.CURATOR, role_label="commission / exhibition")
         )
 
     # Institution: the awarding body / collection.
@@ -146,9 +158,17 @@ def vida_to_artwork(w: dict) -> Artwork:
             source=w.get("source_url"),
         )
     )
-    # Artist statement: only if the source text is explicitly the artists' words.
-    # The harvested descriptions are editorial, so we do NOT assert them as artist
-    # statements (left empty, flagged by missing_fields()).
+    # Artist statement: only when the source explicitly quotes the artist.
+    if w.get("artist_statement"):
+        statements.append(
+            Statement(
+                id=_slug("stmt", art_id, "artist"),
+                type=StatementType.ARTIST,
+                text=w["artist_statement"],
+                author=collective or (members[0] if members else None),
+                source="; ".join(w.get("enrichment_sources") or []) or w.get("source_url"),
+            )
+        )
 
     # Version / edition: the VIDA edition functions as the award "edition".
     versions = [
@@ -173,13 +193,15 @@ def vida_to_artwork(w: dict) -> Artwork:
     )
 
     tags = w.get("tags") or []
+    technique = w.get("medium") or "; ".join(tags)
     extra = {
         "vida_edition": edition,
         "prize": prize or "",
         "discipline": discipline,
-        "technique_tags": "; ".join(tags),
+        "technique_tags": technique,
         "source_name": w.get("source_name") or "",
         "source_url": w.get("source_url") or "",
+        "enrichment_sources": "; ".join(w.get("enrichment_sources") or []),
         "migration_history_note": "Not documented in source (award-piece record).",
     }
 

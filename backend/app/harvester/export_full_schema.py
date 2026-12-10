@@ -66,9 +66,10 @@ def artwork_to_row(art: Artwork) -> dict:
     )
     cd = ""
     if art.creation_date:
-        cd = art.creation_date.raw or art.creation_date.start or ""
+        cd = str(art.creation_date.raw or art.creation_date.start or "")
         if art.creation_date.end:
             cd = f"{art.creation_date.start}–{art.creation_date.end}"
+        cd = cd.replace(".0", "")
     migration = "; ".join(
         f"{m.from_version or ''}→{m.to_version or ''}: {m.description or ''}".strip(": ")
         for m in art.migration_history
@@ -155,7 +156,7 @@ def telefonica_to_artwork(rec: dict, fr) -> Artwork:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="app.harvester.export_full_schema")
-    p.add_argument("--vida", default="data/vida/vida_works.jsonl")
+    p.add_argument("--vida", default="data/vida/vida_merged.jsonl")
     p.add_argument("--detail", default="data/harvest/ft_detail.jsonl")
     p.add_argument("--out", default="data/harvest/spanish-media-art-works.xlsx")
     p.add_argument("--min-metadata", type=int, default=2)
