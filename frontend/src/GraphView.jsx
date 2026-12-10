@@ -50,6 +50,7 @@ export default function GraphView() {
     const ids = new Set(nodes.map((n) => n.id));
     const edges = data.edges.filter((e) => ids.has(e.from) && ids.has(e.to));
     const heavy = nodes.length > 450;
+    const hasPositions = nodes.length > 0 && nodes[0].x != null;
 
     const cy = cytoscape({
       container: ref.current,
@@ -77,7 +78,11 @@ export default function GraphView() {
         { selector: ".hi", style: { "border-width": 3, "border-color": "#ff5a3c", "z-index": 20 } },
         { selector: ".neighbour", style: { "text-opacity": 1 } },
       ],
-      layout: { name: "preset", fit: true, padding: 40 },
+      // Use baked positions if present (instant); otherwise a fast grid so the
+      // view is never a chaotic pile at the origin.
+      layout: hasPositions
+        ? { name: "preset", fit: true, padding: 40 }
+        : { name: "grid", fit: true, padding: 40 },
       wheelSensitivity: 0.2,
       pixelRatio: 1,
       textureOnViewport: true,

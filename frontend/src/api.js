@@ -6,8 +6,10 @@ let _cache = null;
 
 async function catalogue() {
   if (_cache) return _cache;
-  const url = `${import.meta.env.BASE_URL}catalogue.json`;
-  const r = await fetch(url);
+  // Cache-bust with the build hash so a new deploy never serves a stale JSON.
+  const v = import.meta.env.VITE_BUILD || Date.now();
+  const url = `${import.meta.env.BASE_URL}catalogue.json?v=${v}`;
+  const r = await fetch(url, { cache: "no-cache" });
   if (!r.ok) throw new Error(`failed to load catalogue (${r.status})`);
   _cache = await r.json();
   return _cache;

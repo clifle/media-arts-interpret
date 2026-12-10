@@ -7,6 +7,10 @@ const base = process.env.VITE_BASE || "/media-arts-interpret/";
 
 export default defineConfig({
   base,
+  define: {
+    // Stable per-build cache-buster for catalogue.json fetches.
+    "import.meta.env.VITE_BUILD": JSON.stringify(String(Date.now())),
+  },
   plugins: [react()],
   server: {
     port: 5173,
