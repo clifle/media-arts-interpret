@@ -225,12 +225,14 @@ class KnowledgeGraph:
         pos: dict = {}
         if layout:
             und = nx.Graph(g)
+            n = max(und.number_of_nodes(), 1)
             try:
-                pos = nx.spring_layout(und, seed=42, k=0.35, iterations=60)
+                # k tuned so clusters stay compact and legible, not spread thin.
+                pos = nx.spring_layout(und, seed=42, k=1.4 / (n ** 0.5), iterations=120)
             except Exception:  # noqa: BLE001
                 pos = nx.random_layout(und, seed=42)
-            SCALE = 2600
-            pos = {n: (float(xy[0]) * SCALE, float(xy[1]) * SCALE) for n, xy in pos.items()}
+            SCALE = 1700
+            pos = {k: (float(xy[0]) * SCALE, float(xy[1]) * SCALE) for k, xy in pos.items()}
 
         deg = dict(g.degree())
         nodes = []

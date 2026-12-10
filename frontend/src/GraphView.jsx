@@ -49,7 +49,7 @@ export default function GraphView() {
     const nodes = data.nodes.filter((n) => keep.has(n.type));
     const ids = new Set(nodes.map((n) => n.id));
     const edges = data.edges.filter((e) => ids.has(e.from) && ids.has(e.to));
-    const heavy = nodes.length > 450;
+    const heavy = nodes.length > 550;
     const hasPositions = nodes.length > 0 && nodes[0].x != null;
 
     const cy = cytoscape({
@@ -69,7 +69,7 @@ export default function GraphView() {
           label: "data(label)", color: "#cbd0d8", "font-size": 9,
           "font-family": "Inter, sans-serif", "text-wrap": "ellipsis",
           "text-max-width": 110, "text-valign": "bottom", "text-margin-y": 2,
-          "min-zoomed-font-size": 10, "border-width": 0 } },
+          "min-zoomed-font-size": 6, "border-width": 0 } },
         { selector: 'node[type="Artwork"]', style: { color: "#fff", "font-weight": 600, "z-index": 10 } },
         { selector: "edge", style: {
           width: 0.5, "line-color": "#333842", "curve-style": "haystack",
