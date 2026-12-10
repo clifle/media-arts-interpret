@@ -1,0 +1,30 @@
+# Render.com blueprint — one-click public deploy of the whole platform as a
+# single Docker web service (frontend built and served by the FastAPI backend).
+#
+# Deploy steps:
+#   1. This repo is already on GitHub.
+#   2. Go to https://render.com, sign in, click New ▸ Blueprint.
+#   3. Connect the GitHub repo `clifle/media-arts-interpret` and pick this file.
+#   4. Click Apply. Render builds the Dockerfile and gives you a public URL.
+#   5. (Optional) In the service's Environment tab, set AI_PROVIDER=openai and
+#      OPENAI_API_KEY=... for real AI-generated lens readings. Without it the app
+#      runs with offline fallbacks (fake embedder + draft readings).
+#
+# The app needs no database: it uses the built-in NetworkX graph and in-memory
+# vector store, so there is nothing else to provision.
+
+services:
+  - type: web
+    name: media-arts-interpret
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: AI_PROVIDER
+        value: fake
+      - key: QDRANT_ENABLED
+        value: "false"
+      - key: NEO4J_ENABLED
+        value: "false"

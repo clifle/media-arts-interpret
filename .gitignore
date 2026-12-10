@@ -33,9 +33,13 @@ backend/data/harvest/*.jsonl
 backend/data/vida/pdfs/
 backend/data/vida/*.jsonl
 
+# Committed deploy data so a fresh clone/deploy has the corpus to load.
+!backend/data/deploy/
+
 # Node / frontend
 node_modules/
 frontend/dist/
+backend/app/platform/static/
 
 # OS
 .DS_Store

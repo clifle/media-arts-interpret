@@ -164,3 +164,23 @@ def one_lens_page(artwork_id: str, lens_id: str) -> JSONResponse:
     if not lens:
         raise HTTPException(404, "lens not found")
     return JSONResponse(S.engine.render(art, lens).__dict__)
+
+
+# --- serve the built frontend (single-service deploy) --------------------
+# If the frontend has been built into backend/app/platform/static (done by the
+# Docker build / Render build command), serve it as a SPA so the whole app is
+# reachable from one URL. API routes above take precedence.
+_STATIC_DIR = Path(__file__).parent / "static"
+if _STATIC_DIR.exists():
+    from fastapi.staticfiles import StaticFiles
+    from fastapi.responses import FileResponse
+
+    app.mount("/assets", StaticFiles(directory=_STATIC_DIR / "assets"), name="assets")
+
+    @app.get("/{full_path:path}")
+    def spa(full_path: str):
+        # Let unknown non-API paths fall back to index.html (client routing).
+        candidate = _STATIC_DIR / full_path
+        if full_path and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(_STATIC_DIR / "index.html")

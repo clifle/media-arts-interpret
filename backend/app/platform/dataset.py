@@ -13,8 +13,28 @@ from app.harvester.filter_spain import evaluate
 from app.harvester.to_artwork import vida_to_artwork
 from app.models import Artwork, Dataset
 
-DEFAULT_VIDA = Path("data/vida/vida_merged.jsonl")
-DEFAULT_DETAIL = Path("data/harvest/ft_detail.jsonl")
+# Resolve data relative to the backend package root, not the current working
+# directory (which differs between local dev and a deployed container).
+_BACKEND_ROOT = Path(__file__).resolve().parents[2]  # .../backend
+
+
+def _first_existing(*candidates: Path) -> Path:
+    for c in candidates:
+        if c.exists():
+            return c
+    return candidates[-1]
+
+
+# Prefer the live harvest output; fall back to the committed deploy copy so a
+# fresh clone/deploy works without re-running the harvester.
+DEFAULT_VIDA = _first_existing(
+    _BACKEND_ROOT / "data/vida/vida_merged.jsonl",
+    _BACKEND_ROOT / "data/deploy/vida_merged.jsonl",
+)
+DEFAULT_DETAIL = _first_existing(
+    _BACKEND_ROOT / "data/harvest/ft_detail.jsonl",
+    _BACKEND_ROOT / "data/deploy/ft_detail.jsonl",
+)
 
 
 def load_vida(path: Path = DEFAULT_VIDA) -> list[Artwork]:
