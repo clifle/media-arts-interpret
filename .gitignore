@@ -29,6 +29,10 @@ backend/data/harvest/*.jsonl
 # keep the curated Excel of filtered works at the top level too
 !backend/data/harvest/spanish-media-art-works.xlsx
 
+# Downloaded source PDFs (re-fetchable from Monoskop) and raw VIDA jsonl
+backend/data/vida/pdfs/
+backend/data/vida/*.jsonl
+
 # Node / frontend
 node_modules/
 frontend/dist/
