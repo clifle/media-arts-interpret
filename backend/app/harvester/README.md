@@ -109,3 +109,30 @@ Darío Villalba). Raise `--min-metadata` for a stricter set.
 
 > The filter vocabularies (`SPAIN_TERMS`, `TECH_TERMS`, `SPANISH_AUTHORS`) are
 > plain lists — extend them to widen or sharpen the selection.
+
+## Full per-artwork documentation schema
+
+`to_artwork.py` maps each harvested record onto the canonical `app.models.Artwork`,
+and `export_full_schema.py` writes an Excel with **one column per documented field**:
+
+ID · Title · Alternative titles · Artists · Collaborators · Technicians ·
+Designers · Curators · Creation date/range · Version · Edition/award ·
+Migration history · Country/place of production · Current owner/collection/
+institution · Short factual description · Artist statement · Curatorial/Producer
+statement · Rights holder · Permitted uses · Technique/medium · Source ·
+Source URL · Missing fields.
+
+```bash
+python -m app.harvester.export_full_schema \
+    --vida data/vida/vida_works.jsonl \
+    --detail data/harvest/ft_detail.jsonl \
+    --out data/harvest/spanish-media-art-works.xlsx --min-metadata 2
+```
+
+Fields the sources do not document are **left empty and listed in "Missing
+fields"** — never invented. For the VIDA set: Artists, Creation date, Version
+(edition), Edition/award, Country, Owner/collection, Description, Curatorial
+statement, Rights holder and Permitted uses are complete (28/28); Curators are
+filled where the jury was published (VIDA 7.0, 13.2); Alternative titles,
+Collaborators/Technicians/Designers and Artist statements are generally not
+recorded in the award sources.
