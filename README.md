@@ -1,4 +1,4 @@
-# Media Art Knowledge Graph Platform
+# Media Arts Interpretation Platform
 
 An online platform to ingest heterogeneous artwork documentation from an Excel file,
 structure it into a typed dataset, visualise it as a **knowledge graph**
