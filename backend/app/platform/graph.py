@@ -210,7 +210,8 @@ class KnowledgeGraph:
 
     # -- visualisation export ---------------------------------------------
 
-    def to_vis_json(self, subgraph: Optional[nx.MultiDiGraph] = None) -> dict[str, Any]:
+    def to_vis_json(self, subgraph: Optional[nx.MultiDiGraph] = None,
+                    layout: bool = True) -> dict[str, Any]:
         g = subgraph if subgraph is not None else self.g
         color = {
             "Artwork": "#ff5a3c", "Person": "#7dd3c0", "Institution": "#f2c14e",
@@ -218,12 +219,31 @@ class KnowledgeGraph:
             "Tag": "#8a7cff", "Country": "#9aa0aa", "Edition": "#ff8fab",
             "TechDomain": "#20c997", "TechEra": "#c77dff", "Context": "#ffd166",
         }
-        nodes = [
-            {"id": n, "label": d.get("label", n), "type": d.get("type"),
-             "color": color.get(d.get("type"), "#999"),
-             "title": d.get("description") or d.get("text") or d.get("label", "")}
-            for n, d in g.nodes(data=True)
-        ]
+
+        # Precompute a deterministic layout server-side so the browser just
+        # draws (no in-browser physics on 1000+ nodes). Scaled to a large canvas.
+        pos: dict = {}
+        if layout:
+            und = nx.Graph(g)
+            try:
+                pos = nx.spring_layout(und, seed=42, k=0.35, iterations=60)
+            except Exception:  # noqa: BLE001
+                pos = nx.random_layout(und, seed=42)
+            SCALE = 2600
+            pos = {n: (float(xy[0]) * SCALE, float(xy[1]) * SCALE) for n, xy in pos.items()}
+
+        deg = dict(g.degree())
+        nodes = []
+        for n, d in g.nodes(data=True):
+            node = {
+                "id": n, "label": d.get("label", n), "type": d.get("type"),
+                "color": color.get(d.get("type"), "#999"),
+                "title": d.get("description") or d.get("text") or d.get("label", ""),
+                "degree": deg.get(n, 0),
+            }
+            if n in pos:
+                node["x"], node["y"] = pos[n]
+            nodes.append(node)
         edges = [
             {"from": u, "to": v, "label": d.get("rel"), "role": d.get("role", "")}
             for u, v, d in g.edges(data=True)
