@@ -105,6 +105,25 @@ export default function ArtworkView() {
         <div className="panel"><h3>Curatorial / producer statement</h3><p className="body-text">{statement(art, "curatorial")}</p></div>
       )}
 
+      {art.context?.length > 0 && (
+        <div className="panel">
+          <h3>Context <span className="muted" style={{ fontSize: 13, fontFamily: "var(--sans)" }}>· from the web</span></h3>
+          {art.context.map((c, i) => (
+            <div key={i} style={{ marginBottom: 14 }}>
+              <div style={{ fontWeight: 600, marginBottom: 2 }}>
+                <span className="tag" style={{ marginRight: 8 }}>{c.kind}</span>{c.subject}
+              </div>
+              <p className="body-text" style={{ marginBottom: 4 }}>{c.text}</p>
+              <div className="related">
+                {(c.sources || []).map((s, j) => (
+                  <a key={j} href={s} target="_blank" rel="noreferrer">source ↗</a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="section-head" style={{ margin: "34px 0 12px" }}>
         <h2>Interpretive lenses</h2>
       </div>

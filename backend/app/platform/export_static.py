@@ -59,7 +59,32 @@ def _artwork_json(art) -> dict:
         "source_name": art.extra.get("source_name", ""),
         "source_url": art.extra.get("source_url", ""),
         "missing": art.missing_fields(),
+        "context": _context_for(art),
     }
+
+
+def _context_for(art) -> list[dict]:
+    """Web-sourced context blocks for an artwork: exhibition + artist + work."""
+    from app.platform.context_data import (
+        EXHIBITION_CONTEXT, artist_context_for, artwork_context_for,
+    )
+    blocks: list[dict] = []
+    artist_names = [p.name for p in art.people if p.role.value == "artist"]
+    seen = set()
+    for name in artist_names:
+        ctx = artist_context_for(name)
+        if ctx and ctx["subject"] not in seen:
+            seen.add(ctx["subject"])
+            blocks.append({"kind": "artist", "subject": ctx["subject"],
+                           "text": ctx["text"], "sources": ctx["sources"]})
+    awc = artwork_context_for(art.version or "", art.title)
+    if awc:
+        blocks.append({"kind": "artwork", "subject": art.title,
+                       "text": awc["text"], "sources": awc["sources"]})
+    if (art.version or "").startswith("VIDA"):
+        blocks.append({"kind": "exhibition", "subject": EXHIBITION_CONTEXT["title"],
+                       "text": EXHIBITION_CONTEXT["text"], "sources": EXHIBITION_CONTEXT["sources"]})
+    return blocks
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -95,14 +120,25 @@ def main(argv: list[str] | None = None) -> int:
 
     graph = kg.to_vis_json()
 
+    from app.platform.patrimonio import DOMAIN_LABELS, load_patrimonio
+    pt = load_patrimonio()
+    patrimonio = {
+        "total": pt.total,
+        "domains": {DOMAIN_LABELS.get(k, k): v for k, v in pt.domains.items()},
+        "eras": pt.eras,
+        "top_manufacturers": pt.top_manufacturers,
+    }
+
     payload = {
         "meta": {
             "artworks": len(artworks),
             "graph_nodes": len(graph["nodes"]),
             "graph_edges": len(graph["edges"]),
             "lenses": len(lenses),
+            "patrimonio_objects": pt.total,
             "note": "Static export for GitHub Pages. Lens readings are offline drafts.",
         },
+        "patrimonio": patrimonio,
         "artworks": artworks,
         "lenses": lenses,
         "lens_pages": lens_pages,

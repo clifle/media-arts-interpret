@@ -76,6 +76,7 @@ export const api = {
       ],
       rights: { holder: a.rights_holder, permitted_uses: a.permitted_uses },
       missing: a.missing,
+      context: a.context || [],
     };
   },
 

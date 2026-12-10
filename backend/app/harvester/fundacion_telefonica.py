@@ -83,9 +83,24 @@ def _parse_record(rec: dict[str, Any]) -> SummaryRecord:
     return sr
 
 
+# Portals on the Fundación Telefónica site: (OP, usr, PT, label).
+PORTALS = {
+    "arte": ("OP997", "consultarte", "PT000008", "Colección Arte"),
+    "telefonica": ("OP999", "consulta", "PT000005", "Colección Telefónica"),
+    "historico": ("OP996", "consultah", "PT000006", "Archivo Histórico"),
+    "patrimonio": ("OP998", "consultapt", "PT000007", "Patrimonio Tecnológico"),
+}
+
+
+def portal_inicio(portal: str) -> str:
+    op, usr, pt, _ = PORTALS[portal]
+    return f"{BASE}/seleccionopac?action=inicio&OP={op}&usr={usr}&PT={pt}"
+
+
 class OpacHarvester:
-    def __init__(self, delay: float = 1.0):
+    def __init__(self, delay: float = 1.0, portal: str = "arte"):
         self.delay = delay
+        self.inicio = portal_inicio(portal) if portal in PORTALS else INICIO
         self.client = httpx.Client(
             headers={"User-Agent": USER_AGENT, "Accept-Language": "es"},
             follow_redirects=True,
@@ -103,7 +118,7 @@ class OpacHarvester:
             return None
 
     def start_search(self, search: dict[str, str] | None = None) -> None:
-        self.client.get(INICIO)
+        self.client.get(self.inicio)
         self.client.post(
             f"{BASE}/consultas",
             data=search or DEFAULT_SEARCH,
@@ -138,7 +153,7 @@ class OpacHarvester:
 def _cmd_harvest(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    harvester = OpacHarvester(delay=args.delay)
+    harvester = OpacHarvester(delay=args.delay, portal=args.portal)
     try:
         records = harvester.harvest(max_pages=args.max_pages)
     finally:
@@ -155,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="command", required=True)
     h = sub.add_parser("harvest", help="Harvest summary records")
     h.add_argument("--out", default="data/harvest/ft_summary.jsonl")
+    h.add_argument("--portal", default="arte", choices=list(PORTALS),
+                   help="which Fundación Telefónica portal to harvest")
     h.add_argument("--delay", type=float, default=1.0, help="seconds between requests")
     h.add_argument("--max-pages", type=int, default=60)
     h.set_defaults(func=_cmd_harvest)

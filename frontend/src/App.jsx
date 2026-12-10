@@ -11,7 +11,7 @@ function TopBar({ meta }) {
       <NavLink to="/" className="brand">media arts<span className="dot">.</span>interpret</NavLink>
       <nav className="topnav">
         <NavLink to="/" end>Catalogue</NavLink>
-        <NavLink to="/graph">Knowledge graph</NavLink>
+        <NavLink to="/graph">Visualisation</NavLink>
       </nav>
       {meta && (
         <span className="stat">
