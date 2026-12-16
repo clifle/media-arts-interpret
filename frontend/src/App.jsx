@@ -3,6 +3,7 @@ import { NavLink, Route, Routes, useNavigate } from "react-router-dom";
 import { api } from "./api.js";
 import ArtworkView from "./ArtworkView.jsx";
 import GraphView from "./GraphView.jsx";
+import ConnectionsView from "./ConnectionsView.jsx";
 import { Thumb } from "./Thumb.jsx";
 
 function TopBar({ meta }) {
@@ -120,6 +121,7 @@ export default function App() {
         <Route path="/" element={<Home artworks={artworks} />} />
         <Route path="/artwork/:id" element={<div className="wrap"><ArtworkView /></div>} />
         <Route path="/graph" element={<div className="wrap"><GraphView /></div>} />
+        <Route path="/connections/:id" element={<div className="wrap"><ConnectionsView /></div>} />
       </Routes>
     </>
   );

@@ -145,6 +145,22 @@ class CriticalEngine:
 
     def render(self, art: Artwork, cells: Optional[list[str]] = None) -> CriticalReading:
         ctx = self._cell_context(art)
+        # Only produce a reading when there is enough to interpret (task 5).
+        eligible = art.extra.get("reading_eligible", "yes") != "no"
+        if not eligible:
+            reason = art.extra.get("reading_ineligible_reason", "insufficient data")
+            return CriticalReading(
+                artwork_id=art.id, artwork_title=art.title,
+                perceptual_description=self._describe(art),
+                context_note=self._context(art),
+                cells=[], control_checks=[], pipeline=[],
+                related_works=self._related(art),
+                open_questions=(
+                    "No critical reading is generated for this work: "
+                    f"{reason}. A reading requires a substantive description plus "
+                    "artist and date/place. The documentation above is shown as-is."
+                ),
+            )
         chosen = [c for c in MATRIX if (not cells or c.id in cells)]
         cell_readings = [self.render_cell(art, c, ctx) for c in chosen]
 

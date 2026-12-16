@@ -194,6 +194,9 @@ def vida_to_artwork(w: dict) -> Artwork:
 
     tags = w.get("tags") or []
     technique = w.get("medium") or "; ".join(tags)
+    # Prefer the English translation when present.
+    description = w.get("description_en") or w.get("description")
+    import json as _json
     extra = {
         "vida_edition": edition,
         "prize": prize or "",
@@ -203,12 +206,18 @@ def vida_to_artwork(w: dict) -> Artwork:
         "source_url": w.get("source_url") or "",
         "enrichment_sources": "; ".join(w.get("enrichment_sources") or []),
         "migration_history_note": "Not documented in source (award-piece record).",
+        "artist_bio": w.get("artist_bio") or "",
+        "artist_bio_sources": "; ".join(w.get("artist_bio_sources") or []),
+        "media_json": _json.dumps(w.get("media") or [], ensure_ascii=False),
+        "reading_eligible": "yes" if w.get("reading_eligible", True) else "no",
+        "reading_ineligible_reason": w.get("reading_ineligible_reason", ""),
+        "description_lang": w.get("description_original_lang", "en"),
     }
 
     return Artwork(
         id=art_id,
         title=main_title,
-        short_description=w.get("description"),
+        short_description=description,
         creation_date=DateRange(raw=year, start=year) if year else None,
         place_of_production=None,
         country=_normalise_country(w.get("country")),

@@ -66,10 +66,12 @@ export default function GraphView() {
       style: [
         { selector: "node", style: {
           "background-color": "data(color)", width: "data(sz)", height: "data(sz)",
-          label: "data(label)", color: "#cbd0d8", "font-size": 9,
+          label: "data(label)", color: "#e6e2da", "font-size": 10,
           "font-family": "Inter, sans-serif", "text-wrap": "ellipsis",
-          "text-max-width": 110, "text-valign": "bottom", "text-margin-y": 2,
-          "min-zoomed-font-size": 6, "border-width": 0 } },
+          "text-max-width": 120, "text-valign": "bottom", "text-margin-y": 3,
+          "min-zoomed-font-size": 4, "text-background-color": "#0e0e12",
+          "text-background-opacity": 0.55, "text-background-padding": 2,
+          "border-width": 0 } },
         { selector: 'node[type="Artwork"]', style: { color: "#fff", "font-weight": 600, "z-index": 10 } },
         { selector: "edge", style: {
           width: 0.5, "line-color": "#333842", "curve-style": "haystack",
@@ -92,17 +94,15 @@ export default function GraphView() {
     cyRef.current = cy;
     cy.ready(() => setReady(true));
 
-    cy.on("tap", 'node[type="Artwork"]', (evt) => navigate(`/artwork/${evt.target.id()}`));
-    let locked = false;
-    cy.on("tap", (evt) => { if (evt.target === cy) { locked = false; cy.elements().removeClass("faded hi neighbour"); } });
+    // Click any node -> its dedicated Connections page (clear, separate view).
+    cy.on("tap", "node", (evt) => navigate(`/connections/${encodeURIComponent(evt.target.id())}`));
     cy.on("mouseover", "node", (evt) => {
-      if (locked) return;
       const n = evt.target;
       cy.elements().addClass("faded");
       n.removeClass("faded").addClass("hi");
       n.neighborhood().removeClass("faded").addClass("neighbour");
     });
-    cy.on("mouseout", "node", () => { if (!locked) cy.elements().removeClass("faded hi neighbour"); });
+    cy.on("mouseout", "node", () => cy.elements().removeClass("faded hi neighbour"));
 
     return () => cy.destroy();
   }, [data, active, navigate]);
@@ -162,7 +162,7 @@ export default function GraphView() {
         </div>
         <div className="legend-hint">
           Click a layer to toggle · double-click to isolate it with artworks ·
-          bigger nodes = more connections.
+          bigger nodes = more connections · click any node to see all its connections.
         </div>
       </div>
 

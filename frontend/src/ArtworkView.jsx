@@ -61,10 +61,57 @@ export default function ArtworkView() {
         </div>
       </div>
 
+      {art.media?.length > 0 && (
+        <div className="panel">
+          <h3>Media <span className="muted" style={{ fontSize: 13, fontFamily: "var(--sans)" }}>· sourced from the web</span></h3>
+          <div className="media-grid">
+            {art.media.map((m, i) => (
+              <figure key={i} className="media-item">
+                {m.type === "video" && m.embed ? (
+                  <div className="media-embed">
+                    <iframe src={m.embed} title={m.title} allow="fullscreen; picture-in-picture"
+                            allowFullScreen loading="lazy" />
+                  </div>
+                ) : m.type === "image" ? (
+                  <a href={m.source} target="_blank" rel="noreferrer">
+                    <img src={m.url} alt={m.title} loading="lazy" />
+                  </a>
+                ) : (
+                  <a className="media-link" href={m.url} target="_blank" rel="noreferrer">{m.title} ↗</a>
+                )}
+                <figcaption>
+                  {m.title}
+                  {m.source && (<> · <a href={m.source} target="_blank" rel="noreferrer">source ↗</a></>)}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      )}
+
       {art.short_description && (
         <div className="panel">
-          <h3>Description</h3>
+          <h3>
+            Artwork description
+            {art.description_lang === "es" && (
+              <span className="muted" style={{ fontSize: 12.5, fontFamily: "var(--sans)" }}> · translated from Spanish</span>
+            )}
+          </h3>
           <p className="body-text">{art.short_description}</p>
+        </div>
+      )}
+
+      {art.artist_bio && (
+        <div className="panel">
+          <h3>Artist <span className="muted" style={{ fontSize: 13, fontFamily: "var(--sans)" }}>· biography</span></h3>
+          <p className="body-text">{art.artist_bio}</p>
+          {art.artist_bio_sources?.length > 0 && (
+            <div className="related" style={{ marginTop: 6 }}>
+              {art.artist_bio_sources.map((s, i) => (
+                <a key={i} href={s} target="_blank" rel="noreferrer">source ↗</a>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -128,7 +175,13 @@ export default function ArtworkView() {
 
       {!cr && <div className="center-note">Composing the critical reading…</div>}
 
-      {cr && (
+      {cr && cr.cells.length === 0 && (
+        <div className="panel">
+          <p className="body-text muted">{cr.open_questions}</p>
+        </div>
+      )}
+
+      {cr && cr.cells.length > 0 && (
         <>
           <div className="panel">
             <h3 style={{ marginTop: 0 }}>Description &amp; context</h3>

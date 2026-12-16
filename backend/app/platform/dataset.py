@@ -25,9 +25,10 @@ def _first_existing(*candidates: Path) -> Path:
     return candidates[-1]
 
 
-# Prefer the live harvest output; fall back to the committed deploy copy so a
-# fresh clone/deploy works without re-running the harvester.
+# Prefer the ENRICHED file (English descriptions, bio, media, eligibility), then
+# the raw merged VIDA, then the committed deploy copy.
 DEFAULT_VIDA = _first_existing(
+    _BACKEND_ROOT / "data/deploy/works_enriched.jsonl",
     _BACKEND_ROOT / "data/vida/vida_merged.jsonl",
     _BACKEND_ROOT / "data/deploy/vida_merged.jsonl",
 )

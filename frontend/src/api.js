@@ -79,10 +79,43 @@ export const api = {
       rights: { holder: a.rights_holder, permitted_uses: a.permitted_uses },
       missing: a.missing,
       context: a.context || [],
+      artist_bio: a.artist_bio || "",
+      artist_bio_sources: a.artist_bio_sources || [],
+      media: a.media || [],
+      reading_eligible: a.reading_eligible !== false,
+      reading_ineligible_reason: a.reading_ineligible_reason || "",
+      description_lang: a.description_lang || "en",
     };
   },
 
   graph: async () => (await catalogue()).graph,
+
+  // All connections of one node, grouped by the type of the connected node.
+  connections: async (nodeId) => {
+    const c = await catalogue();
+    const byId = {};
+    c.graph.nodes.forEach((n) => (byId[n.id] = n));
+    const node = byId[nodeId];
+    if (!node) return null;
+    const groups = {};
+    const seen = new Set();
+    for (const e of c.graph.edges) {
+      let otherId = null, rel = e.label, dir = "out";
+      if (e.from === nodeId) { otherId = e.to; dir = "out"; }
+      else if (e.to === nodeId) { otherId = e.from; dir = "in"; }
+      if (!otherId) continue;
+      const o = byId[otherId];
+      if (!o) continue;
+      const key = otherId + "|" + rel + "|" + dir;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      (groups[o.type] ||= []).push({
+        id: o.id, label: o.label, color: o.color, rel, dir,
+        isArtwork: o.type === "Artwork",
+      });
+    }
+    return { node, groups };
+  },
 
   artworkGraph: async (id, radius = 1) => {
     const c = await catalogue();

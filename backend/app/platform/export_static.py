@@ -58,7 +58,21 @@ def _artwork_json(art) -> dict:
         "source_url": art.extra.get("source_url", ""),
         "missing": art.missing_fields(),
         "context": _context_for(art),
+        "artist_bio": art.extra.get("artist_bio", ""),
+        "artist_bio_sources": [s for s in art.extra.get("artist_bio_sources", "").split("; ") if s],
+        "media": _media_of(art),
+        "reading_eligible": art.extra.get("reading_eligible", "yes") != "no",
+        "reading_ineligible_reason": art.extra.get("reading_ineligible_reason", ""),
+        "description_lang": art.extra.get("description_lang", "en"),
     }
+
+
+def _media_of(art) -> list:
+    import json as _json
+    try:
+        return _json.loads(art.extra.get("media_json", "[]"))
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def _context_for(art) -> list[dict]:
