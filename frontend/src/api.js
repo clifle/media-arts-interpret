@@ -125,14 +125,10 @@ export const api = {
 
   lenses: async () => (await catalogue()).lenses,
 
-  lensPages: async (id) => {
+  // The single "Critical reading" for an artwork (9 cells + control checks).
+  criticalReading: async (id) => {
     const c = await catalogue();
-    return { artwork_id: id, pages: c.lens_pages[id] || [] };
-  },
-
-  lensPage: async (id, lensId) => {
-    const c = await catalogue();
-    return (c.lens_pages[id] || []).find((p) => p.lens_id === lensId) || null;
+    return (c.critical || {})[id] || null;
   },
 
   // Upload is backend-only; disabled in the static build.

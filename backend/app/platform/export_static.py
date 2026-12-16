@@ -17,9 +17,7 @@ from pathlib import Path
 
 from app.models import RoleType, StatementType
 from app.platform.dataset import load_dataset
-from app.platform.embeddings import RetrievalIndex
 from app.platform.graph import build_graph
-from app.platform.lens_engine import LensEngine
 
 
 def _artwork_json(art) -> dict:
@@ -94,29 +92,34 @@ def main(argv: list[str] | None = None) -> int:
 
     ds = load_dataset()
     kg = build_graph(ds)
-    # No retrieval index needed for the static export: related works come from the
-    # graph (fast), and client-side search runs over the baked data.
-    engine = LensEngine(kg, index=None)
+    # One 'Critical reading' per artwork (the nine Perspective×Method cells + the
+    # control checks and pipeline), computed offline. Related works from the graph.
+    from app.platform.critical_engine import CriticalEngine
+    engine = CriticalEngine(kg, index=None)
 
     artworks = [_artwork_json(a) for a in ds.artworks]
 
-    # Per-artwork lens pages (precomputed offline readings).
-    lens_pages: dict[str, list[dict]] = {}
+    critical: dict[str, dict] = {}
     for n, a in enumerate(ds.artworks):
-        lens_pages[a.id] = [
-            {
-                "lens_id": pg.lens_id, "lens_name": pg.lens_name,
-                "reading": pg.reading,
-                "related_works": pg.related_works,
-                "graph_focus_nodes": pg.graph_focus_nodes,
-            }
-            for pg in engine.render_all(a, fast=True)
-        ]
+        cr = engine.render(a)
+        critical[a.id] = {
+            "artwork_id": cr.artwork_id,
+            "artwork_title": cr.artwork_title,
+            "perceptual_description": cr.perceptual_description,
+            "context_note": cr.context_note,
+            "cells": [c.__dict__ for c in cr.cells],
+            "control_checks": cr.control_checks,
+            "pipeline": cr.pipeline,
+            "related_works": cr.related_works,
+            "open_questions": cr.open_questions,
+        }
         if (n + 1) % 25 == 0:
-            print(f"  lens pages: {n + 1}/{len(ds.artworks)} artworks")
+            print(f"  critical readings: {n + 1}/{len(ds.artworks)} artworks")
 
-    lenses = [{"id": l.id, "name": l.name, "description": l.description}
-              for l in engine.lenses]
+    lenses = [{"id": "critical_reading", "name": "Critical reading",
+               "description": "A single critical reading governed by a 3×3 matrix of "
+               "perspectives (Holistic, Fetishistic, Dialectic) × methods (Circular, "
+               "Symptomatic, Deconstructive), under anti-reductionist control skills."}]
 
     graph = kg.to_vis_json()
 
@@ -141,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
         "patrimonio": patrimonio,
         "artworks": artworks,
         "lenses": lenses,
-        "lens_pages": lens_pages,
+        "critical": critical,
         "graph": graph,
     }
 

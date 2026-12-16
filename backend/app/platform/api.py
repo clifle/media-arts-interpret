@@ -32,13 +32,13 @@ from app.models import Dataset
 from app.platform.dataset import load_dataset
 from app.platform.embeddings import RetrievalIndex
 from app.platform.graph import KnowledgeGraph, build_graph
-from app.platform.lens_engine import LensEngine, load_lenses
+from app.platform.critical_engine import CriticalEngine
 
 class State:
     dataset: Dataset
     kg: KnowledgeGraph
     index: RetrievalIndex
-    engine: LensEngine
+    engine: CriticalEngine
     by_id: dict
 
 
@@ -49,7 +49,7 @@ def _rebuild(dataset: Dataset) -> None:
     S.dataset = dataset
     S.kg = build_graph(dataset)
     S.index = RetrievalIndex().build(dataset)
-    S.engine = LensEngine(S.kg, S.index)
+    S.engine = CriticalEngine(S.kg, S.index)
     S.by_id = {a.id: a for a in dataset.artworks}
 
 
@@ -69,7 +69,8 @@ app.add_middleware(
 def health() -> dict:
     return {"status": "ok", "artworks": len(S.dataset.artworks),
             "graph_nodes": S.kg.g.number_of_nodes(),
-            "lenses": len(S.engine.lenses)}
+            "patrimonio_objects": getattr(S.kg, "_pt_total", 0),
+            "lenses": 1}
 
 
 @app.post("/api/upload")
@@ -141,29 +142,28 @@ def search(q: str, top_k: int = 10) -> dict:
 
 @app.get("/api/lenses")
 def lenses() -> list[dict]:
-    return [{"id": l.id, "name": l.name, "description": l.description}
-            for l in S.engine.lenses]
+    return [{"id": "critical_reading", "name": "Critical reading",
+             "description": "A single critical reading via a 3×3 matrix of perspectives "
+             "(Holistic, Fetishistic, Dialectic) × methods (Circular, Symptomatic, "
+             "Deconstructive), under anti-reductionist control skills."}]
 
 
-@app.get("/api/artworks/{artwork_id}/lenses")
-def all_lens_pages(artwork_id: str) -> dict:
+@app.get("/api/artworks/{artwork_id}/critical-reading")
+def critical_reading(artwork_id: str, cells: str | None = None) -> JSONResponse:
+    """Full 'Critical reading' for an artwork. Optional ?cells=holistic_x_circular,..."""
     art = S.by_id.get(artwork_id)
     if not art:
         raise HTTPException(404, "artwork not found")
-    pages = S.engine.render_all(art)
-    return {"artwork_id": artwork_id, "title": art.title,
-            "pages": [p.__dict__ for p in pages]}
-
-
-@app.get("/api/artworks/{artwork_id}/lenses/{lens_id}")
-def one_lens_page(artwork_id: str, lens_id: str) -> JSONResponse:
-    art = S.by_id.get(artwork_id)
-    if not art:
-        raise HTTPException(404, "artwork not found")
-    lens = next((l for l in S.engine.lenses if l.id == lens_id), None)
-    if not lens:
-        raise HTTPException(404, "lens not found")
-    return JSONResponse(S.engine.render(art, lens).__dict__)
+    chosen = cells.split(",") if cells else None
+    cr = S.engine.render(art, cells=chosen)
+    return JSONResponse({
+        "artwork_id": cr.artwork_id, "artwork_title": cr.artwork_title,
+        "perceptual_description": cr.perceptual_description,
+        "context_note": cr.context_note,
+        "cells": [c.__dict__ for c in cr.cells],
+        "control_checks": cr.control_checks, "pipeline": cr.pipeline,
+        "related_works": cr.related_works, "open_questions": cr.open_questions,
+    })
 
 
 # --- serve the built frontend (single-service deploy) --------------------

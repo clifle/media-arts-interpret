@@ -46,23 +46,29 @@ class FakeLLM:
     lens page is meaningful offline. Clearly marked as a non-generative draft."""
 
     def generate(self, system: str, prompt: str, context: dict[str, Any]) -> str:
-        parts = [f"[{context['lens_name']}] reading of “{context['title']}”",
+        parts = [f"[{context.get('lens_name', 'Reading')}] of “{context.get('title', '')}”",
                  f"({context.get('date') or 'date n/d'}, {context.get('country') or 'place n/d'})",
                  ""]
         if context.get("description"):
-            parts.append("Factual basis: " + context["description"][:400])
+            parts.append("Factual basis: " + context["description"][:360])
         if context.get("statements"):
-            parts.append("Statements on record: " + context["statements"][:300])
-        if context.get("artists"):
-            parts.append("People: " + context["artists"])
+            parts.append("On record: " + context["statements"][:240])
         if context.get("related_works"):
-            parts.append("Related works (this lens): " + context["related_works"])
+            parts.append("Related: " + context["related_works"])
+        # Cell-aware offline draft: surface the operation + required fields so the
+        # structured report is legible without an LLM.
+        if context.get("key_question"):
+            parts.append("")
+            parts.append("Key question: " + context["key_question"])
+        if context.get("required_output"):
+            parts.append("Required fields (to be filled by the live reading): "
+                         + ", ".join(context["required_output"]) + ".")
         parts.append("")
         parts.append(
-            "Interpretation: Through the "
-            f"{context['lens_name'].lower()} lens, this work is read in terms of "
-            f"{context['lens_desc'].lower()} "
-            "(offline draft — set AI_PROVIDER=openai for a full generated reading)."
+            f"Operation: {context.get('lens_desc', '').rstrip('.')}. "
+            "This is an offline draft — set AI_PROVIDER=openai with an API key for "
+            "the full generated reading under the control skills (confidence, "
+            "counter-reading, historical grounding, reflexivity)."
         )
         return "\n".join(parts)
 

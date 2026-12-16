@@ -16,28 +16,19 @@ const people = (art, role) =>
 const statement = (art, type) =>
   (art.statements || []).filter((s) => s.type === type).map((s) => s.text).join("\n\n");
 
+const PERSPECTIVES = ["Holistic", "Fetishistic", "Dialectic"];
+
 export default function ArtworkView() {
   const { id } = useParams();
   const [art, setArt] = useState(null);
-  const [lenses, setLenses] = useState([]);
-  const [activeLens, setActiveLens] = useState(null);
-  const [page, setPage] = useState(null);
+  const [cr, setCr] = useState(null);
+  const [activeP, setActiveP] = useState("Holistic");
 
   useEffect(() => {
-    setArt(null); setPage(null); setActiveLens(null);
+    setArt(null); setCr(null); setActiveP("Holistic");
     api.artwork(id).then(setArt).catch(() => {});
-    api.lenses().then((ls) => {
-      setLenses(ls);
-      if (ls[0]) openLens(ls[0].id, id);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    api.criticalReading(id).then(setCr).catch(() => {});
   }, [id]);
-
-  async function openLens(lensId, artId = id) {
-    setActiveLens(lensId);
-    const p = await api.lensPage(artId, lensId);
-    setPage(p);
-  }
 
   if (!art) return <div className="center-note">Loading…</div>;
 
@@ -125,40 +116,86 @@ export default function ArtworkView() {
       )}
 
       <div className="section-head" style={{ margin: "34px 0 12px" }}>
-        <h2>Interpretive lenses</h2>
+        <h2>Critical reading</h2>
       </div>
       <p className="lens-intro">
-        Read this work through up to ten perspectives. Each lens draws on the
-        knowledge graph and surfaces related works seen through the same frame.
+        A single critical reading, built from a 3×3 matrix of <strong>perspectives</strong>
+        (Holistic, Fetishistic, Dialectic) × <strong>methods</strong> (Circular,
+        Symptomatic, Deconstructive), under control skills: anti-reductionism,
+        plurality &amp; confidence with counter-readings, historical grounding, and
+        reflexivity.
       </p>
-      <div className="lens-grid">
-        {lenses.map((l) => (
-          <div
-            key={l.id}
-            className={"lens-pill" + (activeLens === l.id ? " active" : "")}
-            title={l.description}
-            onClick={() => openLens(l.id)}
-          >
-            {l.name}
-          </div>
-        ))}
-      </div>
 
-      {page && (
-        <div className="panel">
-          <h3 style={{ marginTop: 0 }}>{page.lens_name}</h3>
-          <p className="reading">{page.reading}</p>
-          {page.related_works?.length > 0 && (
-            <>
-              <h4 style={{ marginBottom: 8 }}>Related works</h4>
-              <div className="related">
-                {page.related_works.map((r) => (
-                  <Link key={r.id} to={`/artwork/${r.id}`}>{r.label}</Link>
-                ))}
+      {!cr && <div className="center-note">Composing the critical reading…</div>}
+
+      {cr && (
+        <>
+          <div className="panel">
+            <h3 style={{ marginTop: 0 }}>Description &amp; context</h3>
+            <p className="body-text" style={{ marginBottom: 10 }}>{cr.perceptual_description}</p>
+            {cr.context_note && <p className="body-text muted">{cr.context_note}</p>}
+          </div>
+
+          <div className="lens-grid">
+            {PERSPECTIVES.map((p) => (
+              <div
+                key={p}
+                className={"lens-pill" + (activeP === p ? " active" : "")}
+                onClick={() => setActiveP(p)}
+              >
+                {p}
               </div>
-            </>
-          )}
-        </div>
+            ))}
+          </div>
+
+          {cr.cells.filter((c) => c.perspective === activeP).map((c) => (
+            <div key={c.cell_id} className="panel">
+              <h3 style={{ marginTop: 0 }}>
+                {c.title}
+                <span className="muted" style={{ fontSize: 13, fontFamily: "var(--sans)", fontWeight: 400 }}>
+                  {" "}· {c.references.join(", ")}
+                </span>
+              </h3>
+              <div className="muted" style={{ fontSize: 13.5, marginBottom: 8 }}>
+                <strong>Key question:</strong> {c.key_question}
+              </div>
+              <p className="reading">{c.text}</p>
+              <div className="tagrow" style={{ marginTop: 10 }}>
+                {c.required_output.map((f) => <span key={f} className="tag">{f}</span>)}
+              </div>
+              <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>
+                ⚠ Guards against: {c.main_risk}
+              </div>
+            </div>
+          ))}
+
+          <div className="panel">
+            <h3 style={{ marginTop: 0 }}>Control checks</h3>
+            <dl className="fields">
+              {cr.control_checks.map((cc) => (
+                <React.Fragment key={cc.name}>
+                  <dt>{cc.name}</dt>
+                  <dd>{cc.requirement} {cc.source !== "—" && <span className="muted">({cc.source})</span>}</dd>
+                </React.Fragment>
+              ))}
+            </dl>
+          </div>
+
+          <div className="panel">
+            <h3 style={{ marginTop: 0 }}>Open questions</h3>
+            <p className="body-text">{cr.open_questions}</p>
+            {cr.related_works?.length > 0 && (
+              <>
+                <h4 style={{ marginBottom: 8 }}>Related works</h4>
+                <div className="related">
+                  {cr.related_works.map((r) => (
+                    <Link key={r.id} to={`/artwork/${r.id}`}>{r.label}</Link>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </>
       )}
     </>
   );

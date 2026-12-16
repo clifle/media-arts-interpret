@@ -1,0 +1,191 @@
+"""Critical Reading engine — produces one structured 'Critical reading' per artwork.
+
+Implements the owner's framework (critical_reading.py) through the Pipeline:
+Describe → Contextualize → Interpret (nine cells, or a chosen one) → Critique →
+Output. Each of the nine Perspective×Method cells is rendered with its operation,
+key question, required output fields and main risk, under the Control Skills
+(anti-reductionism, plurality+confidence+counter-readings, historical grounding,
+reflexivity). Uses the same swappable LLM providers as the lens engine.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Optional
+
+from app.models import Artwork, StatementType
+from app.platform.critical_reading import (
+    CONTROL_SKILLS,
+    MATRIX,
+    METHODS,
+    PERSPECTIVES,
+    PIPELINE,
+    SKILLS,
+    Cell,
+)
+from app.platform.embeddings import RetrievalIndex
+from app.platform.graph import KnowledgeGraph
+from app.platform.lens_engine import get_llm
+
+SYSTEM = (
+    "You are an art-theory interpretation engine producing a 'Critical reading' of a "
+    "single artwork under a strict framework. For the requested Perspective×Method cell: "
+    "perform its operation, answer its key question, and return EXACTLY the required "
+    "output fields. Obey the control skills at all times: (1) anti-reductionism — do not "
+    "flatten the work into a code; (2) give a confidence level and at least one "
+    "counter-reading; (3) historical grounding — anchor every claim to a date, source or "
+    "visible feature, and where the record is silent, say so; (4) reflexivity — state your "
+    "position and limits. Watch the named risk. ~140–220 words, plain language, grounded "
+    "in the provided record only."
+)
+
+
+@dataclass
+class CellReading:
+    cell_id: str
+    title: str
+    perspective: str
+    method: str
+    key_question: str
+    required_output: list[str]
+    main_risk: str
+    references: list[str]
+    text: str
+
+
+@dataclass
+class CriticalReading:
+    artwork_id: str
+    artwork_title: str
+    perceptual_description: str
+    context_note: str
+    cells: list[CellReading]
+    control_checks: list[dict]
+    pipeline: list[dict]
+    related_works: list[dict] = field(default_factory=list)
+    open_questions: str = ""
+
+
+class CriticalEngine:
+    def __init__(self, kg: KnowledgeGraph, index: Optional[RetrievalIndex] = None):
+        self.kg = kg
+        self.index = index
+        self.llm = get_llm()
+        self._by_id = {a_id: data for a_id, data in kg.g.nodes(data=True)}
+
+    # -- pipeline steps ----------------------------------------------------
+
+    def _describe(self, art: Artwork) -> str:
+        bits = []
+        if art.extra.get("technique_tags"):
+            bits.append(f"Medium/technique: {art.extra['technique_tags']}.")
+        if art.short_description:
+            bits.append(art.short_description)
+        return " ".join(bits)[:600] or "No perceptual description on record."
+
+    def _context(self, art: Artwork) -> str:
+        parts = []
+        cd = art.creation_date.raw if art.creation_date else None
+        if cd:
+            parts.append(f"Date: {cd}.")
+        if art.country:
+            parts.append(f"Place: {art.country}.")
+        if art.institutions:
+            parts.append("Collections/bodies: " + "; ".join(i.name for i in art.institutions) + ".")
+        cur = " ".join(s.text for s in art.statements if s.type == StatementType.CURATORIAL)
+        if cur:
+            parts.append("Curatorial/producer framing: " + cur)
+        return " ".join(parts)[:700] or "Limited paratextual context on record."
+
+    def _related(self, art: Artwork) -> list[dict]:
+        shared = self.kg.shared_connections(art.id)[:5]
+        return [{"id": r["id"], "label": r["label"], "via": r["via"]} for r in shared]
+
+    def _cell_context(self, art: Artwork) -> dict:
+        return {
+            "title": art.title,
+            "date": (art.creation_date.raw if art.creation_date else "") or "date not documented",
+            "country": art.country or "place not documented",
+            "technique": art.extra.get("technique_tags", "") or "not documented",
+            "description": art.short_description or "",
+            "artists": ", ".join(p.name for p in art.people if p.role.value == "artist"),
+            "statements": " || ".join(f"{s.type.value}: {s.text}" for s in art.statements),
+        }
+
+    def _prompt_for_cell(self, cell: Cell, ctx: dict) -> str:
+        return (
+            f"ARTWORK: \"{ctx['title']}\" ({ctx['date']}, {ctx['country']}).\n"
+            f"Medium/technique: {ctx['technique']}.\n"
+            f"Artists: {ctx['artists']}.\n"
+            f"Factual basis: {ctx['description']}\n"
+            f"Statements on record: {ctx['statements'] or 'none'}\n\n"
+            f"PERSPECTIVE — {cell.perspective}: {PERSPECTIVES[cell.perspective]}\n"
+            f"METHOD — {cell.method}: {METHODS[cell.method]}\n\n"
+            f"OPERATION: {cell.operation}\n"
+            f"KEY QUESTION: {cell.key_question}\n"
+            f"RETURN THESE FIELDS: {', '.join(cell.required_output)}.\n"
+            f"GUARD AGAINST THIS RISK: {cell.main_risk}\n"
+            f"Reference frame: {', '.join(cell.references)}."
+        )
+
+    def render_cell(self, art: Artwork, cell: Cell, ctx: Optional[dict] = None) -> CellReading:
+        ctx = ctx or self._cell_context(art)
+        prompt = self._prompt_for_cell(cell, ctx)
+        text = self.llm.generate(SYSTEM, prompt, {
+            **ctx, "lens_name": cell.title, "lens_desc": cell.operation,
+            "key_question": cell.key_question, "required_output": cell.required_output,
+            "related_works": "",
+        })
+        return CellReading(
+            cell_id=cell.id, title=cell.title, perspective=cell.perspective,
+            method=cell.method, key_question=cell.key_question,
+            required_output=cell.required_output, main_risk=cell.main_risk,
+            references=cell.references, text=text,
+        )
+
+    def render(self, art: Artwork, cells: Optional[list[str]] = None) -> CriticalReading:
+        ctx = self._cell_context(art)
+        chosen = [c for c in MATRIX if (not cells or c.id in cells)]
+        cell_readings = [self.render_cell(art, c, ctx) for c in chosen]
+
+        control_checks = [
+            {"name": n, "requirement": r, "source": s} for n, r, s in CONTROL_SKILLS
+        ]
+        pipeline = [{"step": s, "detail": d} for s, d in PIPELINE]
+
+        missing = art.missing_fields()
+        open_q = (
+            "Undocumented in the record (flagged by the historical-grounding control): "
+            + "; ".join(missing)
+            if missing else "The record is comparatively complete; open questions are interpretive."
+        )
+
+        return CriticalReading(
+            artwork_id=art.id, artwork_title=art.title,
+            perceptual_description=self._describe(art),
+            context_note=self._context(art),
+            cells=cell_readings,
+            control_checks=control_checks,
+            pipeline=pipeline,
+            related_works=self._related(art),
+            open_questions=open_q,
+        )
+
+
+if __name__ == "__main__":
+    from app.platform.dataset import load_dataset
+    from app.platform.graph import build_graph
+
+    ds = load_dataset()
+    kg = build_graph(ds)
+    eng = CriticalEngine(kg)
+    art = next(a for a in ds.artworks if "pigeon" in a.id)
+    cr = eng.render(art)
+    print(f"Critical reading of: {cr.artwork_title}")
+    print("perceptual:", cr.perceptual_description[:120])
+    print(f"cells: {len(cr.cells)}")
+    for c in cr.cells[:2]:
+        print("\n===", c.title, "===")
+        print(c.text[:300])
+    print("\ncontrol checks:", [c["name"] for c in cr.control_checks])
+    print("open questions:", cr.open_questions[:120])
