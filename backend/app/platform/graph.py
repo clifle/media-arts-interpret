@@ -247,7 +247,9 @@ class KnowledgeGraph:
                 node["x"], node["y"] = pos[n]
             nodes.append(node)
         edges = [
-            {"from": u, "to": v, "label": d.get("rel"), "role": d.get("role", "")}
+            {"from": u, "to": v, "label": d.get("rel"), "role": d.get("role", ""),
+             "role_label": d.get("role_label", ""), "relation": d.get("relation", ""),
+             "stype": d.get("stype", "")}
             for u, v, d in g.edges(data=True)
         ]
         return {"nodes": nodes, "edges": edges}

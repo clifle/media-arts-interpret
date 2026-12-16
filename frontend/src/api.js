@@ -22,6 +22,63 @@ function norm(s) {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
+// Produce a clear, human sentence explaining a connection between `node` and `o`.
+// `dir` is "out" (node -> o) or "in" (o -> node). Returns a short phrase.
+export function relationMeaning(node, o, edge, dir) {
+  const A = node.label, B = o.label;
+  const role = (edge.role || "").toLowerCase();
+  const roleLabel = edge.role_label || "";
+  const isArtworkA = node.type === "Artwork";
+
+  switch (edge.label) {
+    case "CREATED_BY": {
+      // person's relation to the artwork, by role
+      const roleName = roleLabel
+        ? `${role || "contributor"} (${roleLabel})`
+        : (role || "contributor");
+      return isArtworkA
+        ? `${B} is a ${roleName} of “${A}”.`
+        : `${A} is a ${roleName} of “${B}”.`;
+    }
+    case "HELD_BY":
+      return isArtworkA
+        ? `“${A}” is held / awarded by ${B}${edge.relation ? ` (${edge.relation})` : ""}.`
+        : `${A} holds / awarded “${B}”.`;
+    case "HAS_STATEMENT":
+      return isArtworkA
+        ? `${B} is a ${edge.stype || ""} statement about “${A}”.`.replace("  ", " ")
+        : `${A} is a statement about “${B}”.`;
+    case "HAS_VERSION":
+      return isArtworkA ? `${B} is a version/edition of “${A}”.`
+                        : `${A} is a version/edition of “${B}”.`;
+    case "RIGHTS_HELD_BY":
+      return isArtworkA ? `Rights for “${A}” are recorded as: ${B}.`
+                        : `${A} records the rights for “${B}”.`;
+    case "TAGGED":
+      return isArtworkA ? `“${A}” uses the technique/medium: ${B}.`
+                        : `${B} is a work using the technique/medium: ${A}.`;
+    case "PRODUCED_IN":
+      return isArtworkA ? `“${A}” is produced in / linked to ${B}.`
+                        : `${B} is a work produced in / linked to ${A}.`;
+    case "AWARDED_IN":
+      return isArtworkA ? `“${A}” was awarded in ${B}.`
+                        : `${B} was awarded in ${A}.`;
+    case "RELATES_TO_TECH":
+      return isArtworkA
+        ? `“${A}” relates to the technology domain ${B}, shared with Fundación Telefónica's Patrimonio Tecnológico archive.`
+        : `${B} is a work relating to the technology domain ${A}.`;
+    case "OF_TECH_ERA":
+      return isArtworkA
+        ? `“${A}” belongs to the technology era ${B} (shared with the telecom-heritage objects of that decade).`
+        : `${B} is a work of the technology era ${A}.`;
+    case "HAS_CONTEXT":
+      return isArtworkA ? `${B} gives web-sourced context for “${A}”.`
+                        : `${A} is context for “${B}”.`;
+    default:
+      return `${A} — ${edge.label} — ${B}`;
+  }
+}
+
 export const api = {
   health: async () => {
     const c = await catalogue();
@@ -111,7 +168,11 @@ export const api = {
       seen.add(key);
       (groups[o.type] ||= []).push({
         id: o.id, label: o.label, color: o.color, rel, dir,
+        role: e.role || "", role_label: e.role_label || "",
+        relation: e.relation || "", stype: e.stype || "",
+        otherType: o.type,
         isArtwork: o.type === "Artwork",
+        meaning: relationMeaning(node, o, e, dir),
       });
     }
     return { node, groups };

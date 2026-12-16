@@ -17,6 +17,7 @@ export default function ConnectionsView() {
   const ref = useRef(null);
   const [data, setData] = useState(null);
   const [missing, setMissing] = useState(false);
+  const [hovered, setHovered] = useState("");
 
   useEffect(() => {
     setData(null); setMissing(false);
@@ -44,14 +45,19 @@ export default function ConnectionsView() {
     Object.entries(groups).forEach(([type, items]) => {
       items.forEach((c, i) => {
         if (!seen.has(c.id)) {
-          nodes.push({ data: { id: c.id, label: c.label, color: c.color, kind: type } });
+          nodes.push({ data: { id: c.id, label: c.label, color: c.color, kind: type,
+                               meaning: c.meaning } });
           seen.add(c.id);
         }
+        // Edge label: for people, show the ACTUAL role (artist/curator/VIDA jury…),
+        // otherwise the relationship type in plain words.
+        let elabel = REL[c.rel] || c.rel;
+        if (c.rel === "CREATED_BY") elabel = c.role_label || c.role || "created by";
         edges.push({ data: {
           id: `e${type}${i}`,
           source: c.dir === "in" ? c.id : node.id,
           target: c.dir === "in" ? node.id : c.id,
-          label: REL[c.rel] || c.rel,
+          label: elabel, meaning: c.meaning,
         } });
       });
     });
@@ -90,8 +96,9 @@ export default function ConnectionsView() {
     cy.on("mouseover", "node", (e) => {
       cy.elements().addClass("dim"); e.target.removeClass("dim");
       e.target.connectedEdges().removeClass("dim").connectedNodes().removeClass("dim");
+      if (e.target.data("meaning")) setHovered(e.target.data("meaning"));
     });
-    cy.on("mouseout", "node", () => cy.elements().removeClass("dim"));
+    cy.on("mouseout", "node", () => { cy.elements().removeClass("dim"); setHovered(""); });
     cy.style().selector(".dim").style({ opacity: 0.18 }).update();
 
     return () => cy.destroy();
@@ -116,11 +123,33 @@ export default function ConnectionsView() {
         </p>
       )}
       <p className="muted" style={{ marginTop: 0 }}>
-        The selected node (white ring) and everything it connects to. Click any
-        surrounding node to pivot to its connections.
+        The selected node (white ring) and everything it connects to. Edges are
+        labelled with the relationship (for people, their role). Hover a node for
+        the full meaning; click any surrounding node to pivot to its connections.
       </p>
       <div id="cy" ref={ref} />
+      <div className="conn-readout">{hovered || "Hover a connected node to see what the connection means."}</div>
       {total === 0 && <div className="center-note">This node has no recorded connections.</div>}
+
+      <div className="section-head" style={{ marginTop: 26 }}>
+        <h3 style={{ margin: 0 }}>What each connection means</h3>
+      </div>
+      {Object.entries(data.groups).map(([type, items]) => (
+        <div key={type} className="panel">
+          <h4 style={{ marginTop: 0 }}>{type} <span className="muted">· {items.length}</span></h4>
+          <ul className="meaning-list">
+            {items.map((c, i) => (
+              <li key={i}>
+                <button className="meaning-link"
+                        onClick={() => navigate(`/connections/${encodeURIComponent(c.id)}`)}>
+                  {c.label}
+                </button>
+                <span className="meaning-text"> — {c.meaning}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </>
   );
 }
