@@ -1,38 +1,44 @@
-# Render.com blueprint — one-click public deploy of the whole platform as a
-# single Docker web service (frontend built and served by the FastAPI backend).
+# Render.com blueprint — deploy the platform as a native Python web service
+# (no Docker, so it works on Render's free plan). The build step also builds the
+# React frontend, which the FastAPI backend then serves.
 #
-# Deploy steps:
-#   1. This repo is already on GitHub.
-#   2. Go to https://render.com, sign in, click New ▸ Blueprint.
-#   3. Connect the GitHub repo `clifle/media-arts-interpret` and pick this file.
-#   4. Click Apply. Render builds the Dockerfile and gives you a public URL.
-#   5. (Optional) In the service's Environment tab, set AI_PROVIDER=openai and
-#      OPENAI_API_KEY=... for real AI-generated lens readings. Without it the app
-#      runs with offline fallbacks (fake embedder + draft readings).
+# Deploy:
+#   1. Render ▸ New + ▸ Blueprint ▸ pick repo clifle/media-arts-interpret.
+#   2. When prompted, paste your OPENAI_API_KEY value (it is sync:false).
+#   3. Apply. Render builds and gives a public URL.
 #
-# The app needs no database: it uses the built-in NetworkX graph and in-memory
-# vector store, so there is nothing else to provision.
+# No database needed (built-in NetworkX graph + in-memory vector store).
 
 services:
   - type: web
     name: media-arts-interpret
-    runtime: docker
+    runtime: python
     plan: free
-    region: frankfurt
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
+    buildCommand: |
+      set -e
+      # install the backend (+ OpenAI client)
+      cd backend
+      pip install -e ".[ai]"
+      # regenerate the catalogue WITH real OpenAI readings (key is in the env here)
+      python -m app.platform.export_static --out ../frontend/public/catalogue.json || true
+      # build the frontend (served root-relative on Render) and bundle it
+      cd ../frontend
+      npm install
+      VITE_BASE=/ npm run build
+      rm -rf ../backend/app/platform/static
+      cp -r dist ../backend/app/platform/static
+    startCommand: cd backend && uvicorn app.platform.api:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
-      # Set AI_PROVIDER=openai so the OpenAI key is actually used. If the key is
-      # missing the code falls back to offline drafts automatically.
+      - key: PYTHON_VERSION
+        value: "3.11.9"
       - key: AI_PROVIDER
         value: openai
       - key: LENS_MODEL
         value: gpt-4.1-mini
       - key: EMBEDDING_MODEL
         value: text-embedding-3-small
-      # OPENAI_API_KEY is NOT defined here — set it in Render ▸ Environment as a
-      # secret (sync:false keeps it out of the blueprint/repo).
+      # Paste your key when Render prompts (kept out of the repo).
       - key: OPENAI_API_KEY
         sync: false
       - key: QDRANT_ENABLED
