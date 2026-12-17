@@ -23,6 +23,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Hoist the secret to a job env var (secrets cannot be used in step `if`).
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -38,25 +41,21 @@ jobs:
       - name: Regenerate static catalogue.json (real readings if a key is set)
         working-directory: backend
         env:
-          # Provided from the repo secret OPENAI_API_KEY (Settings ▸ Secrets and
-          # variables ▸ Actions). If empty, the build falls back to offline drafts.
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           LENS_MODEL: gpt-4o-mini
           EMBEDDING_MODEL: text-embedding-3-small
         run: |
           if [ -n "$OPENAI_API_KEY" ]; then
             export AI_PROVIDER=openai
-            echo "OpenAI key present → generating real critical readings."
+            echo "OpenAI key present -> generating real critical readings."
           else
             export AI_PROVIDER=fake
-            echo "No OpenAI key → offline draft readings."
+            echo "No OpenAI key -> offline draft readings."
           fi
           python -m app.platform.export_static --out ../frontend/public/catalogue.json
 
       - name: Persist the reading cache (so OpenAI is not re-called each build)
-        if: ${{ secrets.OPENAI_API_KEY != '' }}
         run: |
-          if ! git diff --quiet -- backend/data/deploy/reading_cache.json; then
+          if [ -n "$OPENAI_API_KEY" ] && ! git diff --quiet -- backend/data/deploy/reading_cache.json; then
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add backend/data/deploy/reading_cache.json
