@@ -166,17 +166,28 @@ class CriticalEngine:
         # Reuse a cached generation when available (so OpenAI is called at most
         # once per work+cell across builds). Only cache real-provider output.
         key = self._cache_key(art, cell.id)
+        ctx_payload = {
+            **ctx, "lens_name": cell.title, "lens_desc": cell.operation,
+            "key_question": cell.key_question, "required_output": cell.required_output,
+            "related_works": "",
+        }
         if self._provider == "openai" and key in self._cache:
             text = self._cache[key]
         else:
-            text = self.llm.generate(SYSTEM, prompt, {
-                **ctx, "lens_name": cell.title, "lens_desc": cell.operation,
-                "key_question": cell.key_question, "required_output": cell.required_output,
-                "related_works": "",
-            })
-            if self._provider == "openai":
-                self._cache[key] = text
-                self._cache_dirty = True
+            try:
+                text = self.llm.generate(SYSTEM, prompt, ctx_payload)
+                if self._provider == "openai":
+                    self._cache[key] = text
+                    self._cache_dirty = True
+            except Exception as e:  # noqa: BLE001 - e.g. network/API error
+                # Degrade gracefully to the offline draft so a build never crashes
+                # because OpenAI is unreachable.
+                from app.platform.lens_engine import FakeLLM
+                text = FakeLLM().generate(SYSTEM, prompt, ctx_payload)
+                if not getattr(self, "_warned", False):
+                    print(f"  ! OpenAI call failed ({type(e).__name__}); using offline "
+                          f"drafts for unreachable cells.")
+                    self._warned = True
         return CellReading(
             cell_id=cell.id, title=cell.title, perspective=cell.perspective,
             method=cell.method, key_question=cell.key_question,

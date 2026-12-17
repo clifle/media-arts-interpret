@@ -43,3 +43,6 @@ backend/app/platform/static/
 
 # OS
 .DS_Store
+
+# local OpenAI key for the launcher
+openai.key
