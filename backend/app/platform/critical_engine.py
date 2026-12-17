@@ -23,9 +23,19 @@ from app.platform.critical_reading import (
     SKILLS,
     Cell,
 )
+import hashlib
+import json
+import os
+from pathlib import Path
+
 from app.platform.embeddings import RetrievalIndex
 from app.platform.graph import KnowledgeGraph
 from app.platform.lens_engine import get_llm
+
+# Persistent cache of generated cell readings, so OpenAI is called at most once
+# per (model, artwork, cell, description) and reused on later builds. Committed
+# so the baked readings travel with the repo.
+_CACHE_PATH = Path(__file__).resolve().parents[2] / "data/deploy/reading_cache.json"
 
 SYSTEM = (
     "You are an art-theory interpretation engine producing a 'Critical reading' of a "
@@ -72,6 +82,28 @@ class CriticalEngine:
         self.index = index
         self.llm = get_llm()
         self._by_id = {a_id: data for a_id, data in kg.g.nodes(data=True)}
+        self._provider = os.getenv("AI_PROVIDER", "fake").lower()
+        self._model = os.getenv("LENS_MODEL", "offline")
+        self._cache = self._load_cache()
+        self._cache_dirty = False
+
+    @staticmethod
+    def _load_cache() -> dict:
+        try:
+            return json.loads(_CACHE_PATH.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            return {}
+
+    def save_cache(self) -> None:
+        if self._cache_dirty:
+            _CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+            _CACHE_PATH.write_text(json.dumps(self._cache, ensure_ascii=False),
+                                   encoding="utf-8")
+            self._cache_dirty = False
+
+    def _cache_key(self, art: Artwork, cell_id: str) -> str:
+        basis = f"{self._provider}|{self._model}|{art.id}|{cell_id}|{art.short_description or ''}"
+        return hashlib.sha256(basis.encode("utf-8")).hexdigest()[:24]
 
     # -- pipeline steps ----------------------------------------------------
 
@@ -131,11 +163,20 @@ class CriticalEngine:
     def render_cell(self, art: Artwork, cell: Cell, ctx: Optional[dict] = None) -> CellReading:
         ctx = ctx or self._cell_context(art)
         prompt = self._prompt_for_cell(cell, ctx)
-        text = self.llm.generate(SYSTEM, prompt, {
-            **ctx, "lens_name": cell.title, "lens_desc": cell.operation,
-            "key_question": cell.key_question, "required_output": cell.required_output,
-            "related_works": "",
-        })
+        # Reuse a cached generation when available (so OpenAI is called at most
+        # once per work+cell across builds). Only cache real-provider output.
+        key = self._cache_key(art, cell.id)
+        if self._provider == "openai" and key in self._cache:
+            text = self._cache[key]
+        else:
+            text = self.llm.generate(SYSTEM, prompt, {
+                **ctx, "lens_name": cell.title, "lens_desc": cell.operation,
+                "key_question": cell.key_question, "required_output": cell.required_output,
+                "related_works": "",
+            })
+            if self._provider == "openai":
+                self._cache[key] = text
+                self._cache_dirty = True
         return CellReading(
             cell_id=cell.id, title=cell.title, perspective=cell.perspective,
             method=cell.method, key_question=cell.key_question,

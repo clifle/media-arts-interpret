@@ -181,6 +181,8 @@ def main(argv: list[str] | None = None) -> int:
         }
         if (n + 1) % 25 == 0:
             print(f"  critical readings: {n + 1}/{len(ds.artworks)} artworks")
+            engine.save_cache()
+    engine.save_cache()
 
     lenses = [{"id": "critical_reading", "name": "Critical reading",
                "description": "A single critical reading governed by a 3×3 matrix of "
