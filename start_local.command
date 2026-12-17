@@ -70,8 +70,11 @@ if command -v npm >/dev/null 2>&1; then
   ( cd frontend && npm install --silent && VITE_BASE=/ npm run build --silent )
   SERVE_DIR="frontend/dist"
 else
-  echo "Node/npm not found; serving the source with a note. Install Node from https://nodejs.org for the built site."
-  SERVE_DIR="frontend/public"
+  # No Node: serve the committed prebuilt app, but refresh its data with the
+  # readings we just generated so you see the real OpenAI readings.
+  echo "Node/npm not found — serving the prebuilt app (install Node from https://nodejs.org to rebuild from source)."
+  cp frontend/public/catalogue.json frontend/prebuilt/catalogue.json 2>/dev/null || true
+  SERVE_DIR="frontend/prebuilt"
 fi
 
 echo
