@@ -22,8 +22,18 @@ services:
     dockerContext: .
     healthCheckPath: /api/health
     envVars:
+      # Set AI_PROVIDER=openai so the OpenAI key is actually used. If the key is
+      # missing the code falls back to offline drafts automatically.
       - key: AI_PROVIDER
-        value: fake
+        value: openai
+      - key: LENS_MODEL
+        value: gpt-4.1-mini
+      - key: EMBEDDING_MODEL
+        value: text-embedding-3-small
+      # OPENAI_API_KEY is NOT defined here — set it in Render ▸ Environment as a
+      # secret (sync:false keeps it out of the blueprint/repo).
+      - key: OPENAI_API_KEY
+        sync: false
       - key: QDRANT_ENABLED
         value: "false"
       - key: NEO4J_ENABLED
