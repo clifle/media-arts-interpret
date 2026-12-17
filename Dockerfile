@@ -20,7 +20,9 @@ COPY backend/ ./
 # place the built frontend where the API serves it
 COPY --from=frontend /fe/dist ./app/platform/static
 
-ENV AI_PROVIDER=fake QDRANT_ENABLED=false NEO4J_ENABLED=false
+# Defaults; the host's env (e.g. Render's AI_PROVIDER=openai + OPENAI_API_KEY)
+# overrides these at runtime.
+ENV QDRANT_ENABLED=false NEO4J_ENABLED=false
 EXPOSE 8000
 # $PORT is provided by most hosts (Render/Railway); default to 8000 locally.
 CMD ["sh", "-c", "uvicorn app.platform.api:app --host 0.0.0.0 --port ${PORT:-8000}"]
