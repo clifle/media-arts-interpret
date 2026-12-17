@@ -34,34 +34,9 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install backend (with the OpenAI client)
-        working-directory: backend
-        run: pip install -e ".[ai]"
-
-      - name: Regenerate static catalogue.json (real readings if a key is set)
-        working-directory: backend
-        env:
-          LENS_MODEL: gpt-4o-mini
-          EMBEDDING_MODEL: text-embedding-3-small
-        run: |
-          if [ -n "$OPENAI_API_KEY" ]; then
-            export AI_PROVIDER=openai
-            echo "OpenAI key present -> generating real critical readings."
-          else
-            export AI_PROVIDER=fake
-            echo "No OpenAI key -> offline draft readings."
-          fi
-          python -m app.platform.export_static --out ../frontend/public/catalogue.json
-
-      - name: Persist the reading cache (so OpenAI is not re-called each build)
-        run: |
-          if [ -n "$OPENAI_API_KEY" ] && ! git diff --quiet -- backend/data/deploy/reading_cache.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add backend/data/deploy/reading_cache.json
-            git commit -m "Cache generated critical readings [skip ci]" || true
-            git push || true
-          fi
+      # NOTE: readings are generated offline and committed in
+      # frontend/public/catalogue.json. CI does NOT call OpenAI (GitHub runners
+      # can't reach it, and it would hang). It just publishes the committed file.
 
       - name: Set up Node
         uses: actions/setup-node@v4
