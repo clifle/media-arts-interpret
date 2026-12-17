@@ -1,0 +1,108 @@
+// Live "Critical reading" generator — runs the same 3×3 framework in the browser.
+//
+// It calls OpenAI directly from the browser using a key the visitor supplies
+// (stored only in sessionStorage, never committed). This lets the button on the
+// static GitHub Pages site generate narratives on demand. If a backend API is
+// reachable, generateCell() uses it instead (so the key stays server-side).
+
+const PERSPECTIVES = {
+  Holistic:
+    "The work read as a whole within its world (Heidegger: disclosure of a world, part/whole; Bourriaud: the work as a social interstice).",
+  Fetishistic:
+    "The work read as an object that holds value, desire or power (Marxian commodity fetishism as Adorno uses it). Give BOTH a demystifying output (what value hides) and a redeeming output (the truth the fetish form carries — loss, suffering).",
+  Dialectic:
+    "The work read through contradiction and mediation (Hegel; Adorno's negative dialectic — modern art as the social antithesis of society). Non-resolution is a valid result; do not force sublation.",
+};
+
+const METHODS = {
+  Circular:
+    "Hermeneutic loop between part and whole and between the work's horizon and the interpreter's (Heidegger's fore-structure, Jauss). State and revise your own prejudices.",
+  Symptomatic:
+    "Read what the work does NOT say — gaps, silences, the repressed. Default to Jameson (history as the absent cause; interpretation as unmasking) and ALWAYS add a surface-reading counter-check (Best & Marcus, Sontag): is the depth claim actually needed?",
+  Deconstructive:
+    "Find the binary oppositions and show how the work undermines its own hierarchy (Derrida). Examine the frame/parergon; treat the paratext as part of the work (Genette); trace the supplement and name the aporia.",
+};
+
+// The nine cells: operation, key question, required fields, risk, references.
+export const MATRIX = [
+  ["Holistic", "Circular", "Log the interpreter's fore-structure, then read each part against the whole work and its world.", "What world does the work set up, and what earth does it rest on?", ["world", "earth", "what is revealed", "what is concealed", "relations produced"], "The first reading is only confirmed; the aim is to enter the circle correctly.", ["Heidegger", "Bourriaud", "Panofsky"]],
+  ["Holistic", "Symptomatic", "List what the work's world omits and name the historical cause of each omission.", "Which people, labour or conditions are absent from this world?", ["absence", "evidence", "cause", "surface-reading counter-check"], "Over-reading a hidden depth that the surface does not support.", ["Jameson", "Best & Marcus", "Genette"]],
+  ["Holistic", "Deconstructive", "List what the frame includes and excludes, then test whether the unity depends on the frame.", "What does the frame exclude, and does the unity need that exclusion?", ["inside/outside map", "privileged term", "supplement"], "Treating a rhetorical gap as a fact about the work.", ["Derrida", "Genette", "Barthes"]],
+  ["Fetishistic", "Circular", "Describe one revealing material detail, name the value attached to it, and check the detail against the whole work.", "What value rests on this detail, and does its material support that value?", ["detail", "material facts", "value projected", "fit with the whole"], "Confusing market price with meaning.", ["Adorno", "Panofsky", "Descartes/Beaney"]],
+  ["Fetishistic", "Symptomatic", "Name the labour, desire or loss that the value conceals, and the truth the fetish form carries.", "What does the object's aura hide, and what does its form hold?", ["concealed relations", "trace of loss", "evidence"], "Only demystifying — Adorno also ties truth content to fetish character.", ["Adorno (fetishism & melancholy)", "Marx", "Jameson"]],
+  ["Fetishistic", "Deconstructive", "Take one contradiction, absence or binary as the entry point, identify the privileged term, and test its dependence on the excluded term.", "Does the privileged term need what it excludes?", ["binary", "privileged term", "dependence (yes/no)", "supplement"], "Declaring everything a commodity, which ends the analysis.", ["Derrida", "Barthes", "Adorno"]],
+  ["Dialectic", "Circular", "List each contradiction in order, link each to the next, and flag each as resolved or unresolved (resolution is optional).", "Which tension produces the next one, and does any settle?", ["ordered chain of contradictions", "status flag per link (resolved/unresolved)"], "Forcing a resolution — Adorno rejects the affirmative form.", ["Hegel", "Adorno", "Birnbaum"]],
+  ["Dialectic", "Symptomatic", "Map a formal tension (composition, material, style) to a social tension and state the evidence.", "Which social tension appears in this form?", ["form feature", "social tension", "evidence", "confidence"], "Treating society as a fixed key to the work.", ["Adorno (social antithesis of society)", "Jameson"]],
+  ["Dialectic", "Deconstructive", "Label the open tension resolvable (changed conditions could settle it), undecidable (nothing could), or undetermined (evidence does not decide).", "Could changed conditions settle the tension between A and B?", ["A", "B", "label (resolvable/undecidable/undetermined)", "condition named", "confidence"], "Merging the labels; the test is the author's own criterion.", ["Adorno", "Derrida"]],
+];
+
+const SYSTEM =
+  "You are an art-theory interpretation engine producing a 'Critical reading' of a single artwork under a strict framework. For the requested Perspective×Method cell: perform its operation, answer its key question, and return EXACTLY the required output fields. Obey the control skills: (1) anti-reductionism — do not flatten the work into a code; (2) give a confidence level and at least one counter-reading; (3) historical grounding — anchor every claim to a date, source or visible feature, and where the record is silent, say so; (4) reflexivity — state your position and limits. Watch the named risk. ~140–220 words, plain language, grounded in the provided record only.";
+
+function cellPrompt(cell, art) {
+  const [perspective, method, operation, keyQ, required, risk, refs] = cell;
+  const artists = (art.artists || []).join(", ");
+  return (
+    `ARTWORK: "${art.title}" (${art.date || "date not documented"}, ${art.country || "place not documented"}).\n` +
+    `Medium/technique: ${art.technique || "not documented"}.\n` +
+    `Artists: ${artists}.\n` +
+    `Factual basis: ${art.description_en || art.description || ""}\n\n` +
+    `PERSPECTIVE — ${perspective}: ${PERSPECTIVES[perspective]}\n` +
+    `METHOD — ${method}: ${METHODS[method]}\n\n` +
+    `OPERATION: ${operation}\n` +
+    `KEY QUESTION: ${keyQ}\n` +
+    `RETURN THESE FIELDS: ${required.join(", ")}.\n` +
+    `GUARD AGAINST THIS RISK: ${risk}\n` +
+    `Reference frame: ${refs.join(", ")}.`
+  );
+}
+
+// Key handling (browser): stored in sessionStorage only.
+export function getKey() {
+  return sessionStorage.getItem("mai_openai_key") || "";
+}
+export function setKey(k) {
+  if (k) sessionStorage.setItem("mai_openai_key", k.trim());
+}
+
+async function openaiChat(key, model, prompt) {
+  const r = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model: model || "gpt-4.1-mini",
+      messages: [
+        { role: "system", content: SYSTEM },
+        { role: "user", content: prompt },
+      ],
+      temperature: 0.4,
+    }),
+  });
+  if (!r.ok) {
+    const t = await r.text();
+    throw new Error(`OpenAI ${r.status}: ${t.slice(0, 160)}`);
+  }
+  const data = await r.json();
+  return data.choices?.[0]?.message?.content?.trim() || "";
+}
+
+// Generate ALL nine cells for an artwork, calling onCell(cellReading) as each
+// completes so the UI can stream them in.
+export async function generateReading(art, { key, model, onCell } = {}) {
+  const useKey = key || getKey();
+  if (!useKey) throw new Error("no-key");
+  const results = [];
+  for (const cell of MATRIX) {
+    const [perspective, method, , keyQ, required, risk, refs] = cell;
+    const text = await openaiChat(useKey, model, cellPrompt(cell, art));
+    const reading = {
+      cell_id: `${perspective.toLowerCase()}_x_${method.toLowerCase()}`,
+      title: `${perspective} × ${method}`,
+      perspective, method, key_question: keyQ,
+      required_output: required, main_risk: risk, references: refs, text,
+    };
+    results.push(reading);
+    onCell && onCell(reading);
+  }
+  return results;
+}

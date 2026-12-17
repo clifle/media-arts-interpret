@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "./api.js";
 import { Thumb } from "./Thumb.jsx";
+import { generateReading, getKey, setKey } from "./criticalReading.js";
 
 const ROLE_FIELDS = [
   ["artist", "Artists"],
@@ -24,11 +25,44 @@ export default function ArtworkView() {
   const [cr, setCr] = useState(null);
   const [activeP, setActiveP] = useState("Holistic");
 
+  // Live LLM generation state
+  const [liveCells, setLiveCells] = useState(null);   // array as cells stream in
+  const [genStatus, setGenStatus] = useState("");      // "", "running", "done", "error:..."
+  const [askKey, setAskKey] = useState(false);
+  const [keyInput, setKeyInput] = useState("");
+
   useEffect(() => {
     setArt(null); setCr(null); setActiveP("Holistic");
+    setLiveCells(null); setGenStatus(""); setAskKey(false);
     api.artwork(id).then(setArt).catch(() => {});
     api.criticalReading(id).then(setCr).catch(() => {});
   }, [id]);
+
+  async function runGeneration() {
+    if (!getKey()) { setAskKey(true); return; }
+    setGenStatus("running");
+    setLiveCells([]);
+    try {
+      await generateReading(
+        { title: art.title, date: art.creation_date?.raw, country: art.country,
+          technique: art.extra?.technique_tags,
+          artists: (art.people || []).filter((p) => p.role === "artist").map((p) => p.name),
+          description_en: art.short_description },
+        { onCell: (cell) => setLiveCells((prev) => [...(prev || []), cell]) }
+      );
+      setGenStatus("done");
+    } catch (e) {
+      setGenStatus("error:" + (e.message || "failed"));
+      if (e.message === "no-key") setAskKey(true);
+    }
+  }
+
+  function saveKeyAndRun() {
+    setKey(keyInput);
+    setAskKey(false);
+    setKeyInput("");
+    runGeneration();
+  }
 
   if (!art) return <div className="center-note">Loading…</div>;
 
@@ -178,6 +212,60 @@ export default function ArtworkView() {
         plurality &amp; confidence with counter-readings, historical grounding, and
         reflexivity.
       </p>
+
+      {/* Button: develop the LLM narrative live, following the framework */}
+      <div className="gen-bar">
+        <button className="gen-btn" onClick={runGeneration}
+                disabled={genStatus === "running"}>
+          {genStatus === "running" ? "Generating narrative…"
+            : "✦ Develop the critical narrative (LLM)"}
+        </button>
+        <span className="muted" style={{ fontSize: 12.5 }}>
+          Generates all nine cells live via the language model, following the
+          philosophical framework.
+        </span>
+      </div>
+
+      {askKey && (
+        <div className="panel">
+          <h4 style={{ marginTop: 0 }}>OpenAI key needed</h4>
+          <p className="muted" style={{ marginTop: 0 }}>
+            Live generation runs in your browser and needs an OpenAI API key. It is
+            kept only in this browser session (never uploaded or stored). Paste a key:
+          </p>
+          <input className="search-box" type="password" placeholder="sk-..."
+                 value={keyInput} onChange={(e) => setKeyInput(e.target.value)} />
+          <button className="gen-btn" style={{ marginTop: 10 }} onClick={saveKeyAndRun}>
+            Save &amp; generate
+          </button>
+        </div>
+      )}
+
+      {genStatus.startsWith("error:") && (
+        <div className="panel"><p className="gate-err" style={{ margin: 0 }}>
+          Generation failed: {genStatus.slice(6)}
+        </p></div>
+      )}
+
+      {liveCells && liveCells.length > 0 && (
+        <div className="panel">
+          <h3 style={{ marginTop: 0 }}>
+            Live narrative {genStatus === "running" ? `(${liveCells.length}/9…)` : "(freshly generated)"}
+          </h3>
+          {liveCells.map((c) => (
+            <div key={c.cell_id} style={{ marginBottom: 16 }}>
+              <h4 style={{ marginBottom: 4 }}>{c.title}
+                <span className="muted" style={{ fontSize: 12.5, fontFamily: "var(--sans)", fontWeight: 400 }}>
+                  {" "}· {c.references.join(", ")}</span>
+              </h4>
+              <div className="muted" style={{ fontSize: 13, marginBottom: 4 }}>
+                <strong>Key question:</strong> {c.key_question}
+              </div>
+              <p className="reading">{c.text}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {!cr && <div className="center-note">Composing the critical reading…</div>}
 

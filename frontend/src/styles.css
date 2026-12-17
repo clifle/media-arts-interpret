@@ -166,6 +166,14 @@ h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; line-height: 1.12;
 .gate-box .search-box { margin-top: 12px; }
 .gate-err { color: var(--accent); font-size: 13px; margin-top: 8px; }
 
+/* ---- generate narrative button ---- */
+.gen-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 4px 0 16px; }
+.gen-btn { background: var(--accent); color: #fff; border: 0; border-radius: 999px;
+  padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+  font-family: var(--sans); }
+.gen-btn:hover { filter: brightness(1.08); }
+.gen-btn:disabled { opacity: 0.6; cursor: default; }
+
 /* ---- media ---- */
 .media-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .media-item { margin: 0; }
