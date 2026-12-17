@@ -43,24 +43,15 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Build the interface
+      - name: Build the interface (with optional password gate baked in)
         working-directory: frontend
+        env:
+          # The gate password is baked into the build as a SHA-256 hash (not the
+          # plaintext). Set the SITE_PASSWORD repo secret to enable the gate.
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
         run: |
           npm install
           npm run build
-
-      - name: Password-protect the site (PageCrypt) if SITE_PASSWORD is set
-        working-directory: frontend
-        env:
-          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
-        run: |
-          if [ -n "$SITE_PASSWORD" ]; then
-            npm install --no-save pagecrypt
-            node scripts/bundle-and-encrypt.mjs dist "$SITE_PASSWORD"
-            echo "Site encrypted — visitors must enter the password."
-          else
-            echo "No SITE_PASSWORD secret → site stays public."
-          fi
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

@@ -126,14 +126,56 @@ function Home({ artworks }) {
   );
 }
 
+async function sha256(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function PasswordGate({ hash, onPass }) {
+  const [pw, setPw] = useState("");
+  const [err, setErr] = useState(false);
+  async function submit(e) {
+    e.preventDefault();
+    if ((await sha256(pw)) === hash) {
+      sessionStorage.setItem("mai_ok", "1");
+      onPass();
+    } else {
+      setErr(true);
+    }
+  }
+  return (
+    <div className="gate">
+      <form className="gate-box" onSubmit={submit}>
+        <div className="brand" style={{ fontSize: 22, marginBottom: 6 }}>media arts<span className="dot">.</span>interpret</div>
+        <p className="muted" style={{ marginTop: 0 }}>This site is private. Enter the password to continue.</p>
+        <input
+          type="password"
+          className="search-box"
+          placeholder="Password"
+          autoFocus
+          value={pw}
+          onChange={(e) => { setPw(e.target.value); setErr(false); }}
+        />
+        {err && <div className="gate-err">Incorrect password.</div>}
+        <button className="lbtn" style={{ marginTop: 10 }} type="submit">Enter</button>
+      </form>
+    </div>
+  );
+}
+
 export default function App() {
   const [artworks, setArtworks] = useState([]);
   const [meta, setMeta] = useState(null);
+  const pwHash = import.meta.env.VITE_PW_HASH || "";
+  const [unlocked, setUnlocked] = useState(!pwHash || sessionStorage.getItem("mai_ok") === "1");
 
   useEffect(() => {
+    if (!unlocked) return;
     api.artworks().then(setArtworks).catch(() => {});
     api.health().then(setMeta).catch(() => {});
-  }, []);
+  }, [unlocked]);
+
+  if (!unlocked) return <PasswordGate hash={pwHash} onPass={() => setUnlocked(true)} />;
 
   return (
     <>
