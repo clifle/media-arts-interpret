@@ -79,6 +79,29 @@ ARTIST_CONTEXT = {
             "https://monoskop.org/Ken_Rinaldo",
         ],
     },
+    "Asins": {
+        "text": (
+            "Elena Asins (Madrid, 1940 – Azpiroz, Navarra, 2015) was a pioneering "
+            "Spanish artist, writer and critic whose visual language was based on "
+            "systematic computer calculation. Her work joins the 20th-century "
+            "Constructivist avant-garde with 1960s information theory, by way of Op "
+            "art and Minimalism — geometry, logic and mathematical algebra as art "
+            "and research. A key figure of computer/generative art in Spain."
+        ),
+        "sources": [
+            "https://en.wikipedia.org/wiki/Elena_Asins",
+            "https://museoreinasofia.es/actividad/documental-elena-asins/",
+            "https://recursos.museoreinasofia.es/Exposiciones/2011013-fol_en-001-elena-asins.pdf",
+        ],
+    },
+    "Alÿs": {
+        "text": (
+            "Francis Alÿs (Antwerp, 1959; based in Mexico City) is a Belgian-born "
+            "artist working across video, performance and walking actions that turn "
+            "small poetic gestures into reflections on social and political reality."
+        ),
+        "sources": ["https://en.wikipedia.org/wiki/Francis_Al%C3%BFs"],
+    },
 }
 
 # Keyed by (edition, title).

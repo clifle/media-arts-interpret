@@ -176,17 +176,21 @@ class CriticalEngine:
         else:
             try:
                 text = self.llm.generate(SYSTEM, prompt, ctx_payload)
+                # Only cache genuine OpenAI output — never a fallback draft.
                 if self._provider == "openai":
                     self._cache[key] = text
                     self._cache_dirty = True
-            except Exception as e:  # noqa: BLE001 - e.g. network/API error
-                # Degrade gracefully to the offline draft so a build never crashes
-                # because OpenAI is unreachable.
+                    # small pace to avoid burst rate-limits during bulk generation
+                    import time as _t
+                    _t.sleep(0.15)
+            except Exception as e:  # noqa: BLE001 - e.g. network/API/rate-limit error
+                # Degrade gracefully to the offline draft WITHOUT caching it, so a
+                # retry later still generates the real reading.
                 from app.platform.lens_engine import FakeLLM
                 text = FakeLLM().generate(SYSTEM, prompt, ctx_payload)
                 if not getattr(self, "_warned", False):
-                    print(f"  ! OpenAI call failed ({type(e).__name__}); using offline "
-                          f"drafts for unreachable cells.")
+                    print(f"  ! OpenAI call failed ({type(e).__name__}); drafting this "
+                          f"cell (not cached) — re-run to generate it for real.")
                     self._warned = True
         return CellReading(
             cell_id=cell.id, title=cell.title, perspective=cell.perspective,

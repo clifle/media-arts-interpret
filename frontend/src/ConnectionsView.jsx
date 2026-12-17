@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import cytoscape from "cytoscape";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "./api.js";
+import { generateNodeNarrative, getKey, setKey } from "./criticalReading.js";
 
 // Human labels for relationship types (shown on the edges).
 const REL = {
@@ -19,12 +20,35 @@ export default function ConnectionsView() {
   const [missing, setMissing] = useState(false);
   const [hovered, setHovered] = useState("");
 
+  // node-narrative generation
+  const [narrative, setNarrative] = useState("");
+  const [genStatus, setGenStatus] = useState("");
+  const [askKey, setAskKey] = useState(false);
+  const [keyInput, setKeyInput] = useState("");
+
   useEffect(() => {
     setData(null); setMissing(false);
+    setNarrative(""); setGenStatus(""); setAskKey(false);
     api.connections(decodeURIComponent(id)).then((d) => {
       if (!d) setMissing(true); else setData(d);
     });
   }, [id]);
+
+  async function runNarrative() {
+    if (!getKey()) { setAskKey(true); return; }
+    setGenStatus("running");
+    try {
+      const text = await generateNodeNarrative(data.node, data.groups);
+      setNarrative(text);
+      setGenStatus("done");
+    } catch (e) {
+      setGenStatus("error:" + (e.message || "failed"));
+      if (e.message === "no-key") setAskKey(true);
+    }
+  }
+  function saveKeyAndRun() {
+    setKey(keyInput); setAskKey(false); setKeyInput(""); runNarrative();
+  }
 
   const total = useMemo(
     () => data ? Object.values(data.groups).reduce((s, a) => s + a.length, 0) : 0,
@@ -125,6 +149,44 @@ export default function ConnectionsView() {
             Open the full artwork page (with its critical reading) →
           </Link>
         </p>
+      )}
+
+      {/* Narrate this node through its relations */}
+      <div className="gen-bar">
+        <button className="gen-btn" onClick={runNarrative} disabled={genStatus === "running"}>
+          {genStatus === "running"
+            ? "Narrating…"
+            : `✦ Narrate ${node.label} through its relations (LLM)`}
+        </button>
+        <span className="muted" style={{ fontSize: 12.5 }}>
+          Generates a relational critical narrative of this {node.type.toLowerCase()} and
+          everything it connects to.
+        </span>
+      </div>
+
+      {askKey && (
+        <div className="panel">
+          <h4 style={{ marginTop: 0 }}>OpenAI key needed</h4>
+          <p className="muted" style={{ marginTop: 0 }}>
+            Live generation runs in your browser and needs an OpenAI API key, kept only
+            in this browser session. Paste a key:
+          </p>
+          <input className="search-box" type="password" placeholder="sk-..."
+                 value={keyInput} onChange={(e) => setKeyInput(e.target.value)} />
+          <button className="gen-btn" style={{ marginTop: 10 }} onClick={saveKeyAndRun}>
+            Save &amp; narrate
+          </button>
+        </div>
+      )}
+      {genStatus.startsWith("error:") && (
+        <div className="panel"><p className="gate-err" style={{ margin: 0 }}>
+          Generation failed: {genStatus.slice(6)}</p></div>
+      )}
+      {narrative && (
+        <div className="panel">
+          <h3 style={{ marginTop: 0 }}>Relational narrative · {node.label}</h3>
+          <p className="reading">{narrative}</p>
+        </div>
       )}
 
       {/* Two columns: the ego-graph + a lateral list of related nodes. */}

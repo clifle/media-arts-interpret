@@ -106,3 +106,82 @@ export async function generateReading(art, { key, model, onCell } = {}) {
   }
   return results;
 }
+
+// ---- Node narrative: read ANY node (person / country / technology / edition /
+// institution) through its relations in the knowledge graph, following the same
+// critical stance. `node` = {label, type}; `groups` = {Type: [{label, meaning}...]}.
+
+const NODE_SYSTEM =
+  "You are a critical art-historical interpreter. Given one entity from a media-art " +
+  "knowledge graph and the relations it holds to other entities, narrate what this " +
+  "entity means THROUGH those relations. Read relationally (Bourriaud), stay " +
+  "historically grounded (anchor claims to the named relations; where the record is " +
+  "silent, say so), avoid reduction (Sontag), and note tensions or contradictions " +
+  "(Adorno) rather than forcing resolution. Be concrete: cite the specific connected " +
+  "works, people, countries or technologies by name. ~180–260 words, plain language.";
+
+function nodeTypeFrame(type) {
+  switch (type) {
+    case "Person":
+      return "This is a PERSON (artist, collaborator, technician, designer or curator). " +
+             "Narrate their role across the works and the networks (institutions, " +
+             "countries, technologies) they connect to.";
+    case "Country":
+      return "This is a COUNTRY / place of production. Narrate the media-art scene it " +
+             "anchors through the works and artists tied to it, and its technological " +
+             "character.";
+    case "TechDomain":
+      return "This is a TECHNOLOGY DOMAIN (e.g. telephony, data networks, computing), " +
+             "shared with Fundación Telefónica's Patrimonio Tecnológico archive. Narrate " +
+             "how the connected artworks engage this technology and what the link to the " +
+             "telecom heritage reveals.";
+    case "TechEra":
+      return "This is a TECHNOLOGY ERA (a decade). Narrate what the connected works share " +
+             "with the telecom-heritage objects of that period.";
+    case "Tag":
+      return "This is a TECHNIQUE / MEDIUM. Narrate what binds the works that use it.";
+    case "Edition":
+      return "This is a VIDA award EDITION. Narrate the concerns and tendencies of the " +
+             "works recognised in it.";
+    case "Institution":
+      return "This is an INSTITUTION / collection / awarding body. Narrate its role in the " +
+             "works it holds or awarded.";
+    default:
+      return "Narrate this entity through its relations.";
+  }
+}
+
+function nodePrompt(node, groups) {
+  const rels = [];
+  for (const [type, items] of Object.entries(groups)) {
+    const names = items.slice(0, 20).map((i) => i.label).join(", ");
+    rels.push(`${type} (${items.length}): ${names}`);
+  }
+  return (
+    `ENTITY: "${node.label}" — type: ${node.type}.\n` +
+    `${nodeTypeFrame(node.type)}\n\n` +
+    `ITS RELATIONS IN THE GRAPH:\n- ${rels.join("\n- ")}\n\n` +
+    `Write one relational critical narrative of "${node.label}" through these relations, ` +
+    `naming specific connected entities.`
+  );
+}
+
+export async function generateNodeNarrative(node, groups, { key, model } = {}) {
+  const useKey = key || getKey();
+  if (!useKey) throw new Error("no-key");
+  const r = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${useKey}` },
+    body: JSON.stringify({
+      model: model || "gpt-4.1-mini",
+      messages: [
+        { role: "system", content: NODE_SYSTEM },
+        { role: "user", content: nodePrompt(node, groups) },
+      ],
+      temperature: 0.45,
+    }),
+  });
+  if (!r.ok) throw new Error(`OpenAI ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  const data = await r.json();
+  return data.choices?.[0]?.message?.content?.trim() || "";
+}

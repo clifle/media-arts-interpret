@@ -53,6 +53,19 @@ MEDIA: dict[tuple[str, str], list[dict]] = {
          "title": "Autopoiesis — Rhizome editorial",
          "source": "https://classic.rhizome.org/editorial/2006/aug/25/autopoesis/"},
     ],
+    ("VIDA 7.0", "IP Poetry"): [
+        {"type": "video", "provider": "vimeo", "id": "69752501",
+         "url": "https://vimeo.com/69752501",
+         "embed": "https://player.vimeo.com/video/69752501",
+         "title": "IP Poetry — Gustavo Romano (documentation)",
+         "source": "https://vimeo.com/69752501"},
+    ],
+    ("VIDA 7.0", "Universal Whistling Machine"): [
+        {"type": "link",
+         "url": "https://realtechsupport.org/pdf/Leonardo2005.pdf",
+         "title": "“Experiments with Whistling Machines” — Böhlen & Rinker (Leonardo, 2005)",
+         "source": "https://realtechsupport.org/pdf/Leonardo2005.pdf"},
+    ],
 }
 
 
