@@ -89,15 +89,21 @@ export default function ArtworkView() {
         </div>
       )}
 
-      {art.short_description && (
+      {(art.description_en || art.short_description) && (
         <div className="panel">
-          <h3>
-            Artwork description
-            {art.description_lang === "es" && (
-              <span className="muted" style={{ fontSize: 12.5, fontFamily: "var(--sans)" }}> · translated from Spanish</span>
+          <h3>Artwork description</h3>
+          <div className="bilingual">
+            <div>
+              <div className="lang-label">English{art.description_lang === "es" ? " · translated" : ""}</div>
+              <p className="body-text">{art.description_en || art.short_description}</p>
+            </div>
+            {art.description_es && (
+              <div>
+                <div className="lang-label">Español · original</div>
+                <p className="body-text">{art.description_es}</p>
+              </div>
             )}
-          </h3>
-          <p className="body-text">{art.short_description}</p>
+          </div>
         </div>
       )}
 

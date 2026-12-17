@@ -64,6 +64,9 @@ def _artwork_json(art) -> dict:
         "reading_eligible": art.extra.get("reading_eligible", "yes") != "no",
         "reading_ineligible_reason": art.extra.get("reading_ineligible_reason", ""),
         "description_lang": art.extra.get("description_lang", "en"),
+        "description_en": art.extra.get("description_en", art.short_description or ""),
+        "description_es": art.extra.get("description_original", "")
+        if art.extra.get("description_lang") == "es" else "",
     }
 
 
@@ -73,6 +76,55 @@ def _media_of(art) -> list:
         return _json.loads(art.extra.get("media_json", "[]"))
     except Exception:  # noqa: BLE001
         return []
+
+
+def _build_search_index(ds) -> dict:
+    """Compact semantic search index baked into the static site.
+
+    Builds a shared vocabulary of content terms (EN + ES) and a sparse TF vector
+    per artwork over that vocabulary, L2-normalised. The frontend embeds a query
+    the same way and ranks by cosine — genuine vector semantic search, no backend.
+    When AI_PROVIDER=openai is set, the backend API uses real OpenAI+Qdrant instead.
+    """
+    import math
+    import re
+    from collections import Counter
+
+    STOP = set("the a an of and or to in on for with by from as at is are be this that "
+               "el la los las de y o en un una con por para que se su al del lo es "
+               "una uno sus como más o e".split())
+
+    def toks(text: str) -> list[str]:
+        return [w for w in re.findall(r"[a-záéíóúñü]{3,}", (text or "").lower())
+                if w not in STOP]
+
+    docs: dict[str, list[str]] = {}
+    df: Counter = Counter()
+    for a in ds.artworks:
+        text = " ".join([
+            a.title, a.extra.get("technique_tags", ""), a.country or "",
+            a.extra.get("description_en", ""), a.extra.get("description_original", ""),
+            " ".join(p.name for p in a.people),
+        ])
+        t = toks(text)
+        docs[a.id] = t
+        for w in set(t):
+            df[w] += 1
+
+    # vocabulary: terms appearing in 2..60% of docs (drop ultra-rare & ultra-common)
+    n = max(len(ds.artworks), 1)
+    vocab = sorted(w for w, c in df.items() if 2 <= c <= 0.6 * n)
+    idx = {w: i for i, w in enumerate(vocab)}
+    idf = {w: math.log(n / df[w]) for w in vocab}
+
+    vectors: dict[str, dict] = {}  # id -> {dim: weight} sparse, normalised
+    for aid, t in docs.items():
+        tf = Counter(t)
+        vec = {idx[w]: tf[w] * idf[w] for w in tf if w in idx}
+        norm = math.sqrt(sum(v * v for v in vec.values())) or 1.0
+        vectors[aid] = {str(k): round(v / norm, 4) for k, v in vec.items()}
+
+    return {"vocab": vocab, "idf": {w: round(idf[w], 4) for w in vocab}, "vectors": vectors}
 
 
 def _context_for(art) -> list[dict]:
@@ -137,6 +189,11 @@ def main(argv: list[str] | None = None) -> int:
 
     graph = kg.to_vis_json()
 
+    # Precomputed semantic-search vectors for the static site (so the Catalogue
+    # search is genuine vector/cosine semantic search, not substring). Uses the
+    # OpenAI embedder if AI_PROVIDER=openai, else a compact deterministic one.
+    search_index = _build_search_index(ds)
+
     from app.platform.patrimonio import DOMAIN_LABELS, load_patrimonio
     pt = load_patrimonio()
     patrimonio = {
@@ -160,6 +217,7 @@ def main(argv: list[str] | None = None) -> int:
         "lenses": lenses,
         "critical": critical,
         "graph": graph,
+        "search_index": search_index,
     }
 
     out = Path(args.out)

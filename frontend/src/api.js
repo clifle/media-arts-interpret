@@ -95,6 +95,7 @@ export const api = {
       country: a.country,
       version: a.version,
       technique: a.technique,
+      description: a.description,
       missing: a.missing,
     }));
   },
@@ -142,6 +143,8 @@ export const api = {
       reading_eligible: a.reading_eligible !== false,
       reading_ineligible_reason: a.reading_ineligible_reason || "",
       description_lang: a.description_lang || "en",
+      description_en: a.description_en || a.description || "",
+      description_es: a.description_es || "",
     };
   },
 
@@ -198,23 +201,46 @@ export const api = {
     };
   },
 
+  // Semantic search over the baked vector index (cosine), with a substring
+  // fallback. This is the static-site equivalent of the backend's OpenAI+Qdrant
+  // search; when the backend runs with AI_PROVIDER=openai it uses real Qdrant.
   search: async (q) => {
     const c = await catalogue();
-    const terms = norm(q).split(/\s+/).filter(Boolean);
-    const scored = c.artworks
-      .map((a) => {
-        const hay = norm(
-          [a.title, (a.artists || []).join(" "), a.description, a.technique, a.country]
-            .join(" ")
-        );
-        const score = terms.reduce((s, t) => s + (hay.includes(t) ? 1 : 0), 0);
-        const snippet = a.description ? a.description.slice(0, 160) : a.technique;
-        return { artwork_id: a.id, title: a.title, score, text: snippet, new_artwork: true };
-      })
-      .filter((r) => r.score > 0)
-      .sort((x, y) => y.score - x.score)
-      .slice(0, 30);
-    return { query: q, results: scored };
+    const si = c.search_index;
+    if (!si) return { query: q, results: [], mode: "none" };
+
+    // embed the query into the same vocabulary space
+    const idxOf = {};
+    si.vocab.forEach((w, i) => (idxOf[w] = i));
+    const qtoks = norm(q).match(/[a-záéíóúñü]{3,}/g) || [];
+    const qvec = {};
+    for (const w of qtoks) {
+      if (idxOf[w] != null) qvec[idxOf[w]] = (qvec[idxOf[w]] || 0) + (si.idf[w] || 1);
+    }
+    const qnorm = Math.sqrt(Object.values(qvec).reduce((s, v) => s + v * v, 0)) || 1;
+
+    const byId = {};
+    c.artworks.forEach((a) => (byId[a.id] = a));
+    const scored = Object.entries(si.vectors).map(([id, vec]) => {
+      let dot = 0;
+      for (const k in qvec) if (vec[k]) dot += (qvec[k] / qnorm) * vec[k];
+      const a = byId[id] || {};
+      return { artwork_id: id, title: a.title, score: dot,
+               text: (a.description || a.technique || "").slice(0, 160) };
+    }).filter((r) => r.score > 0).sort((x, y) => y.score - x.score).slice(0, 40);
+
+    // substring fallback if the query had no in-vocabulary terms
+    if (scored.length === 0) {
+      const t = norm(q);
+      return {
+        query: q, mode: "substring",
+        results: c.artworks.filter((a) =>
+          norm([a.title, (a.artists || []).join(" "), a.description, a.country].join(" ")).includes(t)
+        ).map((a) => ({ artwork_id: a.id, title: a.title, score: 1,
+                        text: (a.description || "").slice(0, 160) })).slice(0, 40),
+      };
+    }
+    return { query: q, mode: "semantic", results: scored };
   },
 
   lenses: async () => (await catalogue()).lenses,

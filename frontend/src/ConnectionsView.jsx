@@ -107,7 +107,11 @@ export default function ConnectionsView() {
   if (missing) return <div className="center-note">Node not found. <Link to="/graph">Back to the visualisation</Link></div>;
   if (!data) return <div className="center-note">Loading connections…</div>;
 
-  const { node } = data;
+  const { node, groups } = data;
+  const order = ["Artwork", "Person", "Institution", "Edition", "Country", "Tag",
+                 "TechDomain", "TechEra", "Statement", "Version", "Rights", "Context"];
+  const sortedTypes = Object.keys(groups).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+
   return (
     <>
       <Link to="/graph" className="back">← Visualisation</Link>
@@ -118,38 +122,49 @@ export default function ConnectionsView() {
       {node.type === "Artwork" && (
         <p style={{ marginTop: 0 }}>
           <Link to={`/artwork/${node.id}`} style={{ color: "var(--accent-2)" }}>
-            Open the full artwork page →
+            Open the full artwork page (with its critical reading) →
           </Link>
         </p>
       )}
-      <p className="muted" style={{ marginTop: 0 }}>
-        The selected node (white ring) and everything it connects to. Edges are
-        labelled with the relationship (for people, their role). Hover a node for
-        the full meaning; click any surrounding node to pivot to its connections.
-      </p>
-      <div id="cy" ref={ref} />
-      <div className="conn-readout">{hovered || "Hover a connected node to see what the connection means."}</div>
-      {total === 0 && <div className="center-note">This node has no recorded connections.</div>}
 
-      <div className="section-head" style={{ marginTop: 26 }}>
-        <h3 style={{ margin: 0 }}>What each connection means</h3>
-      </div>
-      {Object.entries(data.groups).map(([type, items]) => (
-        <div key={type} className="panel">
-          <h4 style={{ marginTop: 0 }}>{type} <span className="muted">· {items.length}</span></h4>
-          <ul className="meaning-list">
-            {items.map((c, i) => (
-              <li key={i}>
-                <button className="meaning-link"
-                        onClick={() => navigate(`/connections/${encodeURIComponent(c.id)}`)}>
-                  {c.label}
-                </button>
-                <span className="meaning-text"> — {c.meaning}</span>
-              </li>
-            ))}
-          </ul>
+      {/* Two columns: the ego-graph + a lateral list of related nodes. */}
+      <div className="conn-layout">
+        <div className="conn-graph-wrap">
+          <p className="muted" style={{ marginTop: 0 }}>
+            The selected node (white ring) and everything it connects to. Hover a
+            node for the meaning; click any node to pivot to its connections.
+          </p>
+          <div id="cy" ref={ref} />
+          <div className="conn-readout">{hovered || "Hover a connected node to see what the connection means."}</div>
         </div>
-      ))}
+
+        <aside className="conn-side">
+          <div className="conn-side-title">Related nodes</div>
+          {sortedTypes.map((type) => (
+            <div key={type} className="conn-side-group">
+              <div className="conn-side-type">
+                <span className="conn-swatch sm" style={{ background: groups[type][0].color }} />
+                {type} <span className="muted">· {groups[type].length}</span>
+              </div>
+              {groups[type].map((c, i) => (
+                <div key={i} className="conn-side-item">
+                  <button className="conn-side-link" title={c.meaning}
+                          onClick={() => navigate(`/connections/${encodeURIComponent(c.id)}`)}>
+                    {c.label}
+                  </button>
+                  <div className="conn-side-meaning">{c.meaning}</div>
+                  {c.isArtwork && (
+                    <Link className="conn-side-reading" to={`/artwork/${c.id}`}>
+                      → critical reading
+                    </Link>
+                  )}
+                </div>
+              ))}
+            </div>
+          ))}
+        </aside>
+      </div>
+      {total === 0 && <div className="center-note">This node has no recorded connections.</div>}
     </>
   );
 }

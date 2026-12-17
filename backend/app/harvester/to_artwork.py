@@ -212,6 +212,9 @@ def vida_to_artwork(w: dict) -> Artwork:
         "reading_eligible": "yes" if w.get("reading_eligible", True) else "no",
         "reading_ineligible_reason": w.get("reading_ineligible_reason", ""),
         "description_lang": w.get("description_original_lang", "en"),
+        # Keep BOTH languages: original (often Spanish) and English translation.
+        "description_original": w.get("description") or "",
+        "description_en": w.get("description_en") or w.get("description") or "",
     }
 
     return Artwork(

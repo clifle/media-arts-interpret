@@ -27,6 +27,8 @@ function Home({ artworks }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [country, setCountry] = useState(null);
+  const [semantic, setSemantic] = useState(null); // {ids:[...], mode} or null
+  const [searching, setSearching] = useState(false);
 
   const countries = useMemo(() => {
     const c = {};
@@ -34,19 +36,31 @@ function Home({ artworks }) {
     return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 8);
   }, [artworks]);
 
+  // Semantic search (debounced) over the baked vector index.
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) { setSemantic(null); return; }
+    setSearching(true);
+    const h = setTimeout(async () => {
+      const r = await api.search(term);
+      setSemantic({ order: r.results.map((x) => x.artwork_id),
+                    rank: Object.fromEntries(r.results.map((x, i) => [x.artwork_id, i])),
+                    mode: r.mode });
+      setSearching(false);
+    }, 220);
+    return () => clearTimeout(h);
+  }, [q]);
+
   const filtered = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    return artworks.filter((a) => {
-      if (country && a.country !== country) return false;
-      if (!t) return true;
-      return (
-        a.title.toLowerCase().includes(t) ||
-        (a.artist || "").toLowerCase().includes(t) ||
-        (a.technique || "").toLowerCase().includes(t) ||
-        (a.country || "").toLowerCase().includes(t)
-      );
-    });
-  }, [artworks, q, country]);
+    let list = artworks;
+    if (country) list = list.filter((a) => a.country === country);
+    if (semantic) {
+      const inResults = new Set(semantic.order);
+      list = list.filter((a) => inResults.has(a.id))
+                 .sort((a, b) => semantic.rank[a.id] - semantic.rank[b.id]);
+    }
+    return list;
+  }, [artworks, country, semantic]);
 
   return (
     <>
@@ -62,11 +76,18 @@ function Home({ artworks }) {
           </p>
           <div className="hero-search">
             <input
-              placeholder="Search by title, artist, medium, country…"
+              placeholder="Semantic search — try “robots and genetic engineering”, “redes y datos”…"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
+          {q.trim().length >= 2 && (
+            <div className="pill" style={{ marginTop: 8 }}>
+              {searching ? "searching…"
+                : `${filtered.length} results · ${semantic?.mode === "semantic" ? "semantic (vector) search" : "text match"}`}
+              {semantic && <> · <a onClick={() => setQ("")} style={{ cursor: "pointer" }}>clear</a></>}
+            </div>
+          )}
           <div className="chips">
             <span className={"chip" + (!country ? " on" : "")} onClick={() => setCountry(null)}>All</span>
             {countries.map(([c, n]) => (
