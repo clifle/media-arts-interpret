@@ -6,7 +6,12 @@ let _cache = null;
 
 async function catalogue() {
   if (_cache) return _cache;
-  // Cache-bust with the build hash so a new deploy never serves a stale JSON.
+  // Password-protected build: the catalogue is inlined as a global after the
+  // PageCrypt page is unlocked. Prefer it; otherwise fetch the JSON file.
+  if (typeof window !== "undefined" && window.__CATALOGUE__) {
+    _cache = window.__CATALOGUE__;
+    return _cache;
+  }
   const v = import.meta.env.VITE_BUILD || Date.now();
   const url = `${import.meta.env.BASE_URL}catalogue.json?v=${v}`;
   const r = await fetch(url, { cache: "no-cache" });

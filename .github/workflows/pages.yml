@@ -74,6 +74,19 @@ jobs:
           npm install
           npm run build
 
+      - name: Password-protect the site (PageCrypt) if SITE_PASSWORD is set
+        working-directory: frontend
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: |
+          if [ -n "$SITE_PASSWORD" ]; then
+            npm install --no-save pagecrypt
+            node scripts/bundle-and-encrypt.mjs dist "$SITE_PASSWORD"
+            echo "Site encrypted — visitors must enter the password."
+          else
+            echo "No SITE_PASSWORD secret → site stays public."
+          fi
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
