@@ -65,6 +65,39 @@ app.add_middleware(
 )
 
 
+# Optional site-wide password (HTTP Basic). Enabled only when SITE_PASSWORD is
+# set (e.g. a Hugging Face Space secret). Username is "visitor" (or SITE_USER).
+import base64 as _b64
+import os as _os
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.responses import Response
+
+
+class _PasswordGate(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        pwd = _os.getenv("SITE_PASSWORD", "")
+        if not pwd:
+            return await call_next(request)
+        if request.url.path == "/api/health":  # allow health checks unauthenticated
+            return await call_next(request)
+        user = _os.getenv("SITE_USER", "visitor")
+        header = request.headers.get("authorization", "")
+        if header.startswith("Basic "):
+            try:
+                decoded = _b64.b64decode(header[6:]).decode("utf-8")
+                u, _, p = decoded.partition(":")
+                if u == user and p == pwd:
+                    return await call_next(request)
+            except Exception:  # noqa: BLE001
+                pass
+        return Response(status_code=401,
+                        headers={"WWW-Authenticate": 'Basic realm="Media Arts"'},
+                        content="Authentication required.")
+
+
+app.add_middleware(_PasswordGate)
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok", "artworks": len(S.dataset.artworks),

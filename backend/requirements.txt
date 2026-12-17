@@ -1,0 +1,12 @@
+# Dependencies for Hugging Face Spaces (free Python runtime).
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+pydantic-settings>=2.3
+pandas>=2.2
+openpyxl>=3.1
+python-multipart>=0.0.9
+pyyaml>=6.0
+networkx>=3.3
+httpx>=0.27
+openai>=1.40
