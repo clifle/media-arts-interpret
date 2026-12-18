@@ -19,6 +19,65 @@ from app.models import RoleType, StatementType
 from app.platform.dataset import load_dataset
 from app.platform.graph import build_graph
 
+_VIDA_IMAGES_PATH = Path(__file__).resolve().parents[2] / "data/deploy/vida_images.json"
+
+
+def _load_vida_images() -> dict:
+    if _VIDA_IMAGES_PATH.exists():
+        return json.loads(_VIDA_IMAGES_PATH.read_text(encoding="utf-8"))
+    return {}
+
+
+def _norm_title(t: str) -> str:
+    """Normalise a title for matching: lowercase, unify quotes/dashes, strip."""
+    t = (t or "").strip().lower()
+    for a, b in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"'),
+                 ("–", "-"), ("—", "-")):
+        t = t.replace(a, b)
+    return " ".join(t.split())
+
+
+def _build_image_index(raw: dict) -> dict:
+    """Index the vida_images file by normalised title (the VIDA edition stored
+    there does not match the dataset's prize-named ``edition`` field, so title
+    is the reliable join key)."""
+    idx = {}
+    for key, entry in raw.items():
+        _, _, title = key.partition("||")
+        idx.setdefault(_norm_title(title), entry)
+    return idx
+
+
+def _base_title(t: str) -> str:
+    """Title without any parenthetical/subtitle part, for loose matching."""
+    t = _norm_title(t)
+    for cut in (" (", " - ", ":"):
+        if cut in t:
+            t = t.split(cut, 1)[0]
+    return t.strip()
+
+
+_VIDA_IMAGES = _load_vida_images()
+_IMAGE_INDEX = _build_image_index(_VIDA_IMAGES)
+_IMAGE_INDEX_BASE = {_base_title(k): v for k, v in _IMAGE_INDEX.items()}
+
+
+def _images_of(art) -> list[dict]:
+    """Real archived images for a work, matched by normalised title.
+
+    Tries an exact normalised-title match first, then a looser match on the
+    base title (subtitle/parenthetical dropped) to absorb small variations.
+    Each entry: {url, source}. Falls back to an empty list so the frontend
+    renders its generative cover instead.
+    """
+    entry = _IMAGE_INDEX.get(_norm_title(art.title))
+    if not entry:
+        entry = _IMAGE_INDEX_BASE.get(_base_title(art.title))
+    if not entry:
+        return []
+    src = entry.get("source", "")
+    return [{"url": u, "source": src} for u in entry.get("images", [])]
+
 
 def _artwork_json(art) -> dict:
     def role(r):
@@ -61,6 +120,7 @@ def _artwork_json(art) -> dict:
         "artist_bio": art.extra.get("artist_bio", ""),
         "artist_bio_sources": [s for s in art.extra.get("artist_bio_sources", "").split("; ") if s],
         "media": _media_of(art),
+        "images": _images_of(art),
         "reading_eligible": art.extra.get("reading_eligible", "yes") != "no",
         "reading_ineligible_reason": art.extra.get("reading_ineligible_reason", ""),
         "description_lang": art.extra.get("description_lang", "en"),

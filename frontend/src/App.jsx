@@ -108,6 +108,16 @@ function Home({ artworks }) {
           {filtered.map((a) => (
             <article key={a.id} className="card" onClick={() => navigate(`/artwork/${a.id}`)}>
               <div className="thumb" style={{ background: Thumb.css(a.id) }}>
+                {a.images && a.images.length > 0 && (
+                  <img
+                    className="thumb-img"
+                    src={a.images[0].url}
+                    alt={a.title}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => { e.currentTarget.style.display = "none"; }}
+                  />
+                )}
                 {a.technique && <span className="tech">{a.technique.split(";")[0]}</span>}
               </div>
               <div className="body">

@@ -46,3 +46,7 @@ backend/app/platform/static/
 
 # local OpenAI key for the launcher
 openai.key
+
+# Kiro session artifacts (local only)
+.kiro/artifacts/
+.kiro/settings/
