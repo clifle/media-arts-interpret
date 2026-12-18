@@ -67,12 +67,12 @@ function Home({ artworks }) {
       <section className="hero">
         <div className="wrap">
           <div className="kicker">VIDA · Art &amp; Artificial Life · Spain</div>
-          <h1>Reading media art through ten interpretive lenses.</h1>
+          <h1>AI-Assisted Critical Interpretations of Media Arts</h1>
           <p>
-            A catalogue of {artworks.length} media artworks — from the VIDA Art &amp;
-            Artificial Life Awards and Spain-connected collections — with full
-            documentation, a knowledge graph, and ten perspectives through which to
-            read each work.
+            From the VIDA Art &amp; Artificial Life Awards and Spain-connected
+            Collections: A Catalogue of {artworks.length} Media Artworks, their
+            Documentation and Representation, and Multiple Perspectives for Critical
+            Interpretation.
           </p>
           <div className="hero-search">
             <input

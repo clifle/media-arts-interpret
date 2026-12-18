@@ -108,6 +108,8 @@ h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; line-height: 1.12;
 .tagrow { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
 .tag { font-size: 12px; padding: 4px 11px; border-radius: 999px; background: var(--bg-2); border: 1px solid var(--line); color: var(--muted); }
 .tag.es { border-color: var(--accent); color: var(--ink); }
+.tag-link { cursor: pointer; text-decoration: none; }
+.tag-link:hover { border-color: var(--accent-2); color: var(--ink); }
 
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; margin-bottom: 20px; }
 .panel h3 { font-size: 20px; margin: 0 0 14px; }

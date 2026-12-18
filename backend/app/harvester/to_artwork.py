@@ -238,10 +238,17 @@ def vida_to_artwork(w: dict) -> Artwork:
 
 
 _COUNTRY_FIX = {
-    "EEUU": "USA", "Estados Unidos": "USA", "España": "Spain", "Canadá": "Canada",
-    "Gran Bretaña": "United Kingdom", "UK": "United Kingdom", "Italia": "Italy",
+    "EEUU": "USA", "EE UU": "USA", "EE. UU.": "USA", "Estados Unidos": "USA",
+    "España": "Spain", "Spain (collection context)": "Spain",
+    "Canadá": "Canada", "Gran Bretaña": "United Kingdom", "UK": "United Kingdom",
+    "Reino Unido": "United Kingdom", "Italia": "Italy",
     "México": "Mexico", "Perú": "Peru", "México y Canadá": "Mexico / Canada",
     "Taiwan, vive en Paris": "Taiwan (based in Paris)",
+    "Corea del Sur": "South Korea", "Nueva Zelanda": "New Zealand",
+    "Alemania": "Germany", "Francia": "France", "Japón": "Japan",
+    "Holanda": "Netherlands", "Suiza": "Switzerland", "Noruega": "Norway",
+    "Singapur": "Singapore", "Bielorrusia": "Belarus", "Polonia": "Poland",
+    "Finlandia": "Finland", "Austria/Finlandia": "Austria / Finland",
 }
 
 

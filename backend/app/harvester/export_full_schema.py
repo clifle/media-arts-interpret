@@ -130,7 +130,7 @@ def telefonica_to_artwork(rec: dict, fr) -> Artwork:
         title=rec.get("title") or "Untitled",
         short_description=rec.get("comment"),
         creation_date=DateRange(raw=date, start=date) if date else None,
-        country="Spain (collection context)",
+        country="Spain",
         place_of_production=None,
         version=None,
         edition=None,

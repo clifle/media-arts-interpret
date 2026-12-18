@@ -65,26 +65,32 @@ export default function GraphView() {
       ],
       style: [
         { selector: "node", style: {
-          "background-color": "data(color)", width: "data(sz)", height: "data(sz)",
-          label: "data(label)", color: "#e6e2da", "font-size": 10,
-          "font-family": "Inter, sans-serif", "text-wrap": "ellipsis",
-          "text-max-width": 120, "text-valign": "bottom", "text-margin-y": 3,
-          "min-zoomed-font-size": 4, "text-background-color": "#0e0e12",
-          "text-background-opacity": 0.55, "text-background-padding": 2,
-          "border-width": 0 } },
-        { selector: 'node[type="Artwork"]', style: { color: "#fff", "font-weight": 600, "z-index": 10 } },
+          "background-color": "data(color)", shape: "ellipse",
+          width: "data(sz)", height: "data(sz)",
+          label: "data(label)", color: "#f2efe9", "font-size": 13,
+          "font-family": "Inter, sans-serif", "font-weight": 500,
+          "text-wrap": "ellipsis", "text-max-width": 140,
+          "text-valign": "bottom", "text-margin-y": 4,
+          "min-zoomed-font-size": 6, "text-background-color": "#0e0e12",
+          "text-background-opacity": 0.6, "text-background-padding": 3,
+          "border-width": 1.5, "border-color": "#0e0e12" } },
+        { selector: 'node[type="Artwork"]', style: {
+          color: "#fff", "font-weight": 700, "font-size": 15, "z-index": 10,
+          "border-width": 2, "border-color": "#fff" } },
         { selector: "edge", style: {
-          width: 0.5, "line-color": "#333842", "curve-style": "haystack",
-          opacity: heavy ? 0.18 : 0.4 } },
-        { selector: ".faded", style: { opacity: 0.06, "text-opacity": 0 } },
-        { selector: ".hi", style: { "border-width": 3, "border-color": "#ff5a3c", "z-index": 20 } },
+          width: 0.8, "line-color": "#3a3f4a", "curve-style": "haystack",
+          opacity: heavy ? 0.22 : 0.5 } },
+        { selector: ".faded", style: { opacity: 0.05, "text-opacity": 0 } },
+        { selector: ".hi", style: { "border-width": 4, "border-color": "#ff5a3c", "z-index": 20 } },
         { selector: ".neighbour", style: { "text-opacity": 1 } },
       ],
-      // Use baked positions if present (instant); otherwise a fast grid so the
-      // view is never a chaotic pile at the origin.
-      layout: hasPositions
-        ? { name: "preset", fit: true, padding: 40 }
-        : { name: "grid", fit: true, padding: 40 },
+      // A short-edge force layout clusters connected nodes tightly (shorter links,
+      // easier to browse). Capped iterations keep it fast.
+      layout: {
+        name: "cose", animate: false, fit: true, padding: 50,
+        nodeRepulsion: 4500, idealEdgeLength: 38, edgeElasticity: 120,
+        gravity: 0.35, numIter: heavy ? 350 : 700, randomize: !hasPositions,
+      },
       wheelSensitivity: 0.2,
       pixelRatio: 1,
       textureOnViewport: true,
@@ -117,7 +123,9 @@ export default function GraphView() {
   const only = (key) => setActive(new Set([key, "Artwork"]));
   const reset = () => setActive(new Set(DEFAULT_ON));
   const allOn = () => setActive(new Set(TYPES.map((t) => t.key)));
-  const fit = () => cyRef.current && cyRef.current.fit(undefined, 40);
+  const fit = () => cyRef.current && cyRef.current.fit(undefined, 50);
+  const activeCount = active.size;
+  const allCount = TYPES.length;
 
   const shown = data ? data.nodes.filter((n) => active.has(n.type)).length : 0;
 
@@ -131,19 +139,23 @@ export default function GraphView() {
         </span>
       </div>
       <p className="muted" style={{ marginTop: 0, maxWidth: "76ch" }}>
-        A map of the catalogue. It opens on a readable core — artworks, award
-        editions, countries and the <strong>technological connections</strong> to
-        Fundación Telefónica's Patrimonio Tecnológico archive — and you add layers
-        (people, techniques, statements, context…) from the legend. Hover to focus
-        a node's links; click an artwork to open it.
+        A map of the catalogue. Bigger nodes = more connections; connected nodes
+        cluster together. Hover to focus a node's links; click a node to open its
+        connections page. Use the layers below to show or hide each kind of node.
       </p>
 
       <div className="legend">
         <div className="legend-controls">
-          <span className="legend-title">Layers</span>
-          <button className="lbtn" onClick={reset}>Core view</button>
-          <button className="lbtn" onClick={allOn}>Everything</button>
-          <button className="lbtn" onClick={fit}>Fit</button>
+          <span className="legend-title">Layers ({activeCount}/{allCount} shown)</span>
+          <button className="lbtn" onClick={reset} title="Show only the essential node types: artworks, award editions, countries and technology links (a readable overview).">
+            Core view (essentials)
+          </button>
+          <button className="lbtn" onClick={allOn} title="Show every node type at once, including people, statements, versions, rights and context (denser).">
+            Show all {allCount} layers
+          </button>
+          <button className="lbtn" onClick={fit} title="Re-centre and zoom the graph so everything currently shown fits the window.">
+            Re-centre / fit to screen
+          </button>
         </div>
         <div className="legend-items">
           {TYPES.map((t) => (

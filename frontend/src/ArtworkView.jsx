@@ -88,9 +88,15 @@ export default function ArtworkView() {
           </div>
           <div className="tagrow">
             {(art.extra?.technique_tags || "").split(";").map((t) => t.trim()).filter(Boolean).map((t) => (
-              <span key={t} className="tag">{t}</span>
+              <Link key={t} className="tag tag-link" to={`/connections/tag:${encodeURIComponent(t.toLowerCase())}`}>
+                {t}
+              </Link>
             ))}
-            {isES && <span className="tag es">Spain</span>}
+            {art.country && (
+              <Link className="tag es tag-link" to={`/connections/country:${encodeURIComponent(art.country.toLowerCase())}`}>
+                {art.country}
+              </Link>
+            )}
           </div>
         </div>
       </div>
