@@ -166,6 +166,61 @@ function nodePrompt(node, groups) {
   );
 }
 
+// ---- Context & influences essay: an in-depth contextual reading that relates
+// the work's content to its technology, that technology's history (the telecom/
+// computing lineage of Fundación Telefónica's Patrimonio Tecnológico), the
+// historical moment, likely influences, and the media-art production of its time.
+
+const CONTEXT_SYSTEM =
+  "You are a media-art historian writing a comprehensive, in-depth contextual essay " +
+  "about ONE artwork and its maker(s). Relate the work's content to: (1) the technology " +
+  "it uses and that technology's own history — including the telecommunications and " +
+  "computing lineage (telephony, broadcast, data networks, computing, robotics, biotech) " +
+  "that Fundación Telefónica's Patrimonio Tecnológico archive documents; (2) the " +
+  "historical and cultural moment of its making; (3) likely artistic influences, " +
+  "precedents and lineages (named movements, artists or works where plausible); and " +
+  "(4) its place within the media-art production of its period, especially the " +
+  "artificial-life / VIDA milieu. Write grounded, specific prose — anchor claims to the " +
+  "work's date, place, medium and documented features. Clearly mark informed art-" +
+  "historical inference as such (e.g. 'this situates it alongside…'), and never fabricate " +
+  "specific facts (exhibitions, prizes, quotes) not supported by the record. Four short " +
+  "paragraphs, ~280–380 words, plain language, no headers.";
+
+function contextPrompt(art) {
+  const artists = (art.artists || []).join(", ");
+  const bio = art.artist_bio || "";
+  return (
+    `ARTWORK: "${art.title}" (${art.date || "date not documented"}, ${art.country || "place not documented"}).\n` +
+    `Artist(s): ${artists || "not documented"}.\n` +
+    `Medium/technique: ${art.technique || "not documented"}.\n` +
+    `Description on record: ${art.description_en || art.description || "none"}\n` +
+    `Artist background on record: ${bio || "none"}\n\n` +
+    "Write the comprehensive contextual essay as instructed: connect the work's content " +
+    "to its technology and that technology's history, to the historical moment, to likely " +
+    "influences and precedents, and to the media-art production of its time."
+  );
+}
+
+export async function generateContextEssay(art, { key, model } = {}) {
+  const useKey = key || getKey();
+  if (!useKey) throw new Error("no-key");
+  const r = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${useKey}` },
+    body: JSON.stringify({
+      model: model || "gpt-4.1-mini",
+      messages: [
+        { role: "system", content: CONTEXT_SYSTEM },
+        { role: "user", content: contextPrompt(art) },
+      ],
+      temperature: 0.5,
+    }),
+  });
+  if (!r.ok) throw new Error(`OpenAI ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  const data = await r.json();
+  return data.choices?.[0]?.message?.content?.trim() || "";
+}
+
 export async function generateNodeNarrative(node, groups, { key, model } = {}) {
   const useKey = key || getKey();
   if (!useKey) throw new Error("no-key");

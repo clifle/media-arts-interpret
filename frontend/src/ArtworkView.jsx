@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "./api.js";
 import { Thumb, imgUrl } from "./Thumb.jsx";
-import { generateReading, getKey, setKey } from "./criticalReading.js";
+import { generateReading, generateContextEssay, getKey, setKey } from "./criticalReading.js";
 
 const ROLE_FIELDS = [
   ["artist", "Artists"],
@@ -31,9 +31,15 @@ export default function ArtworkView() {
   const [askKey, setAskKey] = useState(false);
   const [keyInput, setKeyInput] = useState("");
 
+  // Context & influences essay (live LLM, browser-side)
+  const [liveEssay, setLiveEssay] = useState("");
+  const [essayStatus, setEssayStatus] = useState("");  // "", "running", "done", "error:..."
+  const [askKeyEssay, setAskKeyEssay] = useState(false);
+
   useEffect(() => {
     setArt(null); setCr(null); setActiveP("Holistic");
     setLiveCells(null); setGenStatus(""); setAskKey(false);
+    setLiveEssay(""); setEssayStatus(""); setAskKeyEssay(false);
     api.artwork(id).then(setArt).catch(() => {});
     api.criticalReading(id).then(setCr).catch(() => {});
   }, [id]);
@@ -62,6 +68,35 @@ export default function ArtworkView() {
     setAskKey(false);
     setKeyInput("");
     runGeneration();
+  }
+
+  async function runEssay() {
+    if (!getKey()) { setAskKeyEssay(true); return; }
+    setEssayStatus("running");
+    setLiveEssay("");
+    try {
+      const text = await generateContextEssay({
+        title: art.title,
+        date: art.creation_date?.raw,
+        country: art.country,
+        technique: art.extra?.technique_tags,
+        artists: (art.people || []).filter((p) => p.role === "artist").map((p) => p.name),
+        description_en: art.description_en || art.short_description,
+        artist_bio: art.artist_bio,
+      });
+      setLiveEssay(text);
+      setEssayStatus("done");
+    } catch (e) {
+      setEssayStatus("error:" + (e.message || "failed"));
+      if (e.message === "no-key") setAskKeyEssay(true);
+    }
+  }
+
+  function saveKeyAndRunEssay() {
+    setKey(keyInput);
+    setAskKeyEssay(false);
+    setKeyInput("");
+    runEssay();
   }
 
   if (!art) return <div className="center-note">Loading…</div>;
@@ -237,18 +272,46 @@ export default function ArtworkView() {
         </div>
       )}
 
-      {cr?.context_essay && (
-        <div className="panel">
-          <h3>Context &amp; influences
-            <span className="muted" style={{ fontSize: 13, fontFamily: "var(--sans)" }}>
-              {" "}· the work in its technological &amp; historical moment (AI-assisted)
-            </span>
-          </h3>
-          {cr.context_essay.split(/\n{2,}/).filter((p) => p.trim()).map((para, i) => (
+      <div className="panel">
+        <h3>Context &amp; influences
+          <span className="muted" style={{ fontSize: 13, fontFamily: "var(--sans)" }}>
+            {" "}· the work in its technological &amp; historical moment (AI-assisted)
+          </span>
+        </h3>
+
+        {/* Live-generated essay takes precedence; otherwise show the baked draft. */}
+        {(liveEssay || cr?.context_essay) &&
+          (liveEssay || cr.context_essay).split(/\n{2,}/).filter((p) => p.trim()).map((para, i) => (
             <p key={i} className="body-text">{para.trim()}</p>
           ))}
+
+        <div className="gen-bar" style={{ marginTop: 10 }}>
+          <button className="lbtn" onClick={runEssay} disabled={essayStatus === "running"}>
+            {essayStatus === "running"
+              ? "Developing…"
+              : (liveEssay ? "Regenerate (LLM)" : "Develop the context & influences (LLM)")}
+          </button>
+          <span className="muted" style={{ fontSize: 12.5 }}>
+            Generated live in your browser with your OpenAI key (kept only for this session).
+          </span>
         </div>
-      )}
+
+        {askKeyEssay && (
+          <div style={{ marginTop: 8 }}>
+            <input className="search-box" type="password"
+                   placeholder="sk-… (OpenAI API key, kept only in this browser session)"
+                   value={keyInput} onChange={(e) => setKeyInput(e.target.value)} />
+            <button className="gen-btn" style={{ marginTop: 8 }} onClick={saveKeyAndRunEssay}>
+              Save &amp; generate
+            </button>
+          </div>
+        )}
+        {essayStatus.startsWith("error") && (
+          <div className="gate-err" style={{ marginTop: 6 }}>
+            {essayStatus.slice(6) === "no-key" ? "Enter your OpenAI key above." : essayStatus.slice(6)}
+          </div>
+        )}
+      </div>
 
       <div className="section-head" style={{ margin: "34px 0 12px" }}>
         <h2>Critical reading</h2>
