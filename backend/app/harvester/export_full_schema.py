@@ -145,8 +145,8 @@ def telefonica_to_artwork(rec: dict, fr) -> Artwork:
         ),
         extra={
             "technique_tags": "; ".join(fr.tech_signals),
-            "source_name": "Fundación Telefónica — Colección Arte",
-            "source_url": "https://colecciones.fundaciontelefonica.com/",
+            "source_name": "Fundación Telefónica — Telefónica Collection",
+            "source_url": "https://en.fundaciontelefonica.com/news/telefonica-collection/",
             "measurements": rec.get("measurements") or "",
             "inventory_number": rec.get("inventory_number") or "",
             "migration_history_note": "Not documented in the OPAC.",
