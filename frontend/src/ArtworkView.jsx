@@ -112,10 +112,10 @@ export default function ArtworkView() {
 
       <div className="detail-hero">
         <div className="cover" style={{ background: Thumb.css(art.id) }}>
-          {art.images && art.images.length > 0 && (
+          {art.cover && art.cover.url && (
             <img
               className="cover-img"
-              src={imgUrl(art.images[0].url)}
+              src={imgUrl(art.cover.url)}
               alt={art.title}
               referrerPolicy="no-referrer"
               onError={(e) => { e.currentTarget.style.display = "none"; }}
@@ -148,7 +148,7 @@ export default function ArtworkView() {
 
       {art.images?.length > 0 && (
         <div className="panel">
-          <h3>Images <span className="muted" style={{ fontSize: 13, fontFamily: "var(--sans)" }}>· archived from the VIDA project page</span></h3>
+          <h3>Images <span className="muted" style={{ fontSize: 13, fontFamily: "var(--sans)" }}>· retrieved from the web (see source)</span></h3>
           <div className="media-grid">
             {art.images.map((im, i) => (
               <figure key={i} className="media-item">
@@ -157,7 +157,7 @@ export default function ArtworkView() {
                        onError={(e) => { e.currentTarget.closest("figure").style.display = "none"; }} />
                 </a>
                 <figcaption>
-                  <a href={im.source} target="_blank" rel="noreferrer">Internet Archive · source ↗</a>
+                  {im.source && <a href={im.source} target="_blank" rel="noreferrer">source ↗</a>}
                 </figcaption>
               </figure>
             ))}

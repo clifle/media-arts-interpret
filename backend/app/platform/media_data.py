@@ -119,6 +119,24 @@ MEDIA: dict[tuple[str, str], list[dict]] = {
          "title": "“Humans, animals and robots” — interview with France Cadet (NOEMA)",
          "source": "https://noemalab.eu/ideas/interview/humans-animals-and-robots-interview-to-france-cadet/"},
     ],
+    ("VIDA 4.0", "Cuarteto de Cuerda Robótico"): [
+        {"type": "video", "provider": "youtube", "id": "JzBDICeCWEs",
+         "url": "https://www.youtube.com/watch?v=JzBDICeCWEs",
+         "embed": "https://www.youtube.com/embed/JzBDICeCWEs",
+         "title": "Cuarteto de Cuerda Robótico — video documentation",
+         "source": "https://www.youtube.com/watch?v=JzBDICeCWEs"},
+    ],
+    ("VIDA 15.0", "The Blind Robot"): [
+        {"type": "video", "provider": "youtube", "id": "cVmlPvTcH2o",
+         "url": "https://www.youtube.com/watch?v=cVmlPvTcH2o",
+         "embed": "https://www.youtube.com/embed/cVmlPvTcH2o",
+         "title": "The Blind Robot — Louis-Philippe Demers (video documentation)",
+         "source": "https://www.youtube.com/watch?v=cVmlPvTcH2o"},
+        {"type": "link",
+         "url": "https://ars.electronica.art/aeblog/en/2013/10/28/the-blind-robot-bei-the-lab/",
+         "title": "“The Blind Robot bei THE LAB” — Ars Electronica blog",
+         "source": "https://ars.electronica.art/aeblog/en/2013/10/28/the-blind-robot-bei-the-lab/"},
+    ],
 }
 
 

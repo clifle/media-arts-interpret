@@ -110,10 +110,10 @@ function Home({ artworks }) {
           {filtered.map((a) => (
             <article key={a.id} className="card" onClick={() => navigate(`/artwork/${a.id}`)}>
               <div className="thumb" style={{ background: Thumb.css(a.id) }}>
-                {a.images && a.images.length > 0 && (
+                {a.cover && a.cover.url && (
                   <img
                     className="thumb-img"
-                    src={imgUrl(a.images[0].url)}
+                    src={imgUrl(a.cover.url)}
                     alt={a.title}
                     loading="lazy"
                     referrerPolicy="no-referrer"

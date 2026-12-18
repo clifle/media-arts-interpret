@@ -49,6 +49,23 @@ CURATED: dict[str, dict] = {
             "https://web.archive.org/web/20140723151711im_/http://vida.fundaciontelefonica.com/wp-content/uploads/2012/11/pixel2.jpg",
         ],
     },
+    # Cuarteto de Cuerda Robótico: no archived page; use the YouTube video frame
+    # as a representative still (the video is also attached as embeddable media).
+    "Cuarteto de Cuerda Robótico": {
+        "source": "https://www.youtube.com/watch?v=JzBDICeCWEs",
+        "images": [
+            "https://img.youtube.com/vi/JzBDICeCWEs/hqdefault.jpg",
+        ],
+    },
+    # The Blind Robot: richer, open-web images from the Ars Electronica blog post.
+    "The Blind Robot": {
+        "source": "https://ars.electronica.art/aeblog/en/2013/10/28/the-blind-robot-bei-the-lab/",
+        "images": [
+            "https://ars.electronica.art/aeblog/files/2013/10/blindrobot_01.jpg",
+            "https://ars.electronica.art/aeblog/files/2013/10/blindrobot_02.jpg",
+            "https://ars.electronica.art/aeblog/files/2013/10/blindrobot_03.jpg",
+        ],
+    },
 }
 
 
@@ -85,27 +102,43 @@ def run() -> None:
     _IMG_DIR.mkdir(parents=True, exist_ok=True)
     local = json.loads(_LOCAL.read_text(encoding="utf-8")) if _LOCAL.exists() else {}
     saved = 0
+    # Map existing manifest keys by their title part so curated images can MERGE
+    # into a work that already has (e.g. archived) images rather than compete
+    # with a separate key that the export's first-seen index would ignore.
+    def _title_of(k: str) -> str:
+        return k.split("||")[-1].strip().lower()
+
+    by_title = {_title_of(k): k for k in local}
+
     with httpx.Client(follow_redirects=True, timeout=60, headers={"User-Agent": UA}) as c:
         for title, entry in CURATED.items():
-            key = f"CURATED||{title}"
-            locals_ = []
+            key = by_title.get(title.strip().lower(), f"CURATED||{title}")
+            existing = local.get(key, {}).get("images", [])
+            curated_new = []
             for url in entry["images"]:
                 fname = _name_for(url)
                 fpath = _IMG_DIR / fname
                 if fpath.exists() and fpath.stat().st_size > 1000:
-                    locals_.append({"local": f"img/{fname}", "source": entry["source"], "archive": url})
+                    curated_new.append({"local": f"img/{fname}", "source": entry["source"], "archive": url})
                     continue
                 data = _get(c, url)
                 if data:
                     fpath.write_bytes(data)
                     saved += 1
-                    locals_.append({"local": f"img/{fname}", "source": entry["source"], "archive": url})
+                    curated_new.append({"local": f"img/{fname}", "source": entry["source"], "archive": url})
                     print(f"  saved {title}: {fname}")
                 else:
                     print(f"  ! FAILED {title}: {url}")
                 time.sleep(0.5)
-            if locals_:
-                local[key] = {"images": locals_, "source": entry["source"]}
+            # curated images first (become the cover), then any existing ones; dedupe
+            merged = curated_new + existing
+            seen, uniq = set(), []
+            for im in merged:
+                if im["archive"] not in seen:
+                    seen.add(im["archive"])
+                    uniq.append(im)
+            if uniq:
+                local[key] = {"images": uniq, "source": local.get(key, {}).get("source", entry["source"])}
     _LOCAL.write_text(json.dumps(local, ensure_ascii=False), encoding="utf-8")
     print(f"Done: {saved} curated images saved; manifest now has {len(local)} works.")
 

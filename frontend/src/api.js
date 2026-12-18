@@ -102,6 +102,7 @@ export const api = {
       technique: a.technique,
       description: a.description,
       missing: a.missing,
+      cover: a.cover || (a.images && a.images[0]) || null,
     }));
   },
 
@@ -145,6 +146,8 @@ export const api = {
       artist_bio: a.artist_bio || "",
       artist_bio_sources: a.artist_bio_sources || [],
       media: a.media || [],
+      images: a.images || [],
+      cover: a.cover || (a.images && a.images[0]) || null,
       reading_eligible: a.reading_eligible !== false,
       reading_ineligible_reason: a.reading_ineligible_reason || "",
       description_lang: a.description_lang || "en",

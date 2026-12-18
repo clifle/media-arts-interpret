@@ -95,6 +95,36 @@ def _images_of(art) -> list[dict]:
     return out
 
 
+def _video_thumb(m: dict) -> str:
+    """A thumbnail image URL for a video media item, when derivable."""
+    prov = (m.get("provider") or "").lower()
+    vid = m.get("id") or ""
+    if prov == "youtube" and vid:
+        return f"https://img.youtube.com/vi/{vid}/hqdefault.jpg"
+    # Vimeo needs an API call to resolve a thumb; skip (we attach the player).
+    return ""
+
+
+def _cover_of(images: list[dict], media: list[dict]) -> dict | None:
+    """Pick the representative cover/thumbnail for a work.
+
+    Priority: a real downloaded/archived image → a web image in the media set →
+    a video thumbnail (e.g. YouTube). Returns {url, source} or None so the card
+    falls back to the generative gradient only when nothing at all exists.
+    """
+    if images:
+        return {"url": images[0]["url"], "source": images[0].get("source", "")}
+    for m in media:
+        if m.get("type") == "image" and m.get("url"):
+            return {"url": m["url"], "source": m.get("source", "")}
+    for m in media:
+        if m.get("type") == "video":
+            t = _video_thumb(m)
+            if t:
+                return {"url": t, "source": m.get("source", "")}
+    return None
+
+
 def _artwork_json(art) -> dict:
     def role(r):
         return [p.name for p in art.people if p.role == r]
@@ -137,6 +167,7 @@ def _artwork_json(art) -> dict:
         "artist_bio_sources": [s for s in art.extra.get("artist_bio_sources", "").split("; ") if s],
         "media": _media_of(art),
         "images": _images_of(art),
+        "cover": _cover_of(_images_of(art), _media_of(art)),
         "reading_eligible": art.extra.get("reading_eligible", "yes") != "no",
         "reading_ineligible_reason": art.extra.get("reading_ineligible_reason", ""),
         "description_lang": art.extra.get("description_lang", "en"),
