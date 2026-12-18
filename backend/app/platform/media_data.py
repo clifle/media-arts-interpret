@@ -73,9 +73,9 @@ MEDIA: dict[tuple[str, str], list[dict]] = {
          "title": "Stranger Visions — artist's project page (statement, images, press)",
          "source": "https://deweyhagborg.com/projects/stranger-visions"},
         {"type": "link",
-         "url": "https://www.newscientist.com/article/dn23950-genetic-surveillance-art-shows-your-face-from-dna/",
-         "title": "“Genetic surveillance art shows your face from DNA” (New Scientist)",
-         "source": "https://www.newscientist.com/article/dn23950-genetic-surveillance-art-shows-your-face-from-dna/"},
+         "url": "https://www.cnn.com/2013/09/04/tech/innovation/dna-face-sculptures/",
+         "title": "“Artist creates faces from DNA left in public” (CNN)",
+         "source": "https://www.cnn.com/2013/09/04/tech/innovation/dna-face-sculptures/"},
     ],
     ("VIDA 14.0", "The great work of the metal lover"): [
         {"type": "link",

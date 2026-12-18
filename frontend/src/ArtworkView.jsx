@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "./api.js";
-import { Thumb } from "./Thumb.jsx";
+import { Thumb, imgUrl } from "./Thumb.jsx";
 import { generateReading, getKey, setKey } from "./criticalReading.js";
 
 const ROLE_FIELDS = [
@@ -80,7 +80,7 @@ export default function ArtworkView() {
           {art.images && art.images.length > 0 && (
             <img
               className="cover-img"
-              src={art.images[0].url}
+              src={imgUrl(art.images[0].url)}
               alt={art.title}
               referrerPolicy="no-referrer"
               onError={(e) => { e.currentTarget.style.display = "none"; }}
@@ -118,7 +118,7 @@ export default function ArtworkView() {
             {art.images.map((im, i) => (
               <figure key={i} className="media-item">
                 <a href={im.source} target="_blank" rel="noreferrer">
-                  <img src={im.url} alt={art.title} loading="lazy" referrerPolicy="no-referrer"
+                  <img src={imgUrl(im.url)} alt={art.title} loading="lazy" referrerPolicy="no-referrer"
                        onError={(e) => { e.currentTarget.closest("figure").style.display = "none"; }} />
                 </a>
                 <figcaption>
@@ -233,6 +233,19 @@ export default function ArtworkView() {
                 ))}
               </div>
             </div>
+          ))}
+        </div>
+      )}
+
+      {cr?.context_essay && (
+        <div className="panel">
+          <h3>Context &amp; influences
+            <span className="muted" style={{ fontSize: 13, fontFamily: "var(--sans)" }}>
+              {" "}· the work in its technological &amp; historical moment (AI-assisted)
+            </span>
+          </h3>
+          {cr.context_essay.split(/\n{2,}/).filter((p) => p.trim()).map((para, i) => (
+            <p key={i} className="body-text">{para.trim()}</p>
           ))}
         </div>
       )}

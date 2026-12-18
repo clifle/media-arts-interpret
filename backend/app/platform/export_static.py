@@ -19,12 +19,16 @@ from app.models import RoleType, StatementType
 from app.platform.dataset import load_dataset
 from app.platform.graph import build_graph
 
+# Prefer the locally-downloaded manifest (same-origin images that actually load);
+# fall back to the archive-URL manifest only if the local one is absent.
+_VIDA_IMAGES_LOCAL = Path(__file__).resolve().parents[2] / "data/deploy/vida_images_local.json"
 _VIDA_IMAGES_PATH = Path(__file__).resolve().parents[2] / "data/deploy/vida_images.json"
 
 
 def _load_vida_images() -> dict:
-    if _VIDA_IMAGES_PATH.exists():
-        return json.loads(_VIDA_IMAGES_PATH.read_text(encoding="utf-8"))
+    path = _VIDA_IMAGES_LOCAL if _VIDA_IMAGES_LOCAL.exists() else _VIDA_IMAGES_PATH
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
     return {}
 
 
@@ -76,7 +80,19 @@ def _images_of(art) -> list[dict]:
     if not entry:
         return []
     src = entry.get("source", "")
-    return [{"url": u, "source": src} for u in entry.get("images", [])]
+    out = []
+    for im in entry.get("images", []):
+        if isinstance(im, dict):
+            # local manifest: {local, source, archive}
+            out.append({
+                "url": im.get("local") or im.get("archive") or "",
+                "source": im.get("source", src),
+                "archive": im.get("archive", ""),
+            })
+        else:
+            # archive-URL manifest fallback: bare URL string
+            out.append({"url": im, "source": src})
+    return out
 
 
 def _artwork_json(art) -> dict:
@@ -238,6 +254,7 @@ def main(argv: list[str] | None = None) -> int:
             "pipeline": cr.pipeline,
             "related_works": cr.related_works,
             "open_questions": cr.open_questions,
+            "context_essay": cr.context_essay,
         }
         if (n + 1) % 25 == 0:
             print(f"  critical readings: {n + 1}/{len(ds.artworks)} artworks")

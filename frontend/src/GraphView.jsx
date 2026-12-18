@@ -84,13 +84,16 @@ export default function GraphView() {
         { selector: ".hi", style: { "border-width": 4, "border-color": "#ff5a3c", "z-index": 20 } },
         { selector: ".neighbour", style: { "text-opacity": 1 } },
       ],
-      // A short-edge force layout clusters connected nodes tightly (shorter links,
-      // easier to browse). Capped iterations keep it fast.
-      layout: {
-        name: "cose", animate: false, fit: true, padding: 50,
-        nodeRepulsion: 4500, idealEdgeLength: 38, edgeElasticity: 120,
-        gravity: 0.35, numIter: heavy ? 350 : 700, randomize: !hasPositions,
-      },
+      // Use the server-precomputed positions directly (preset = instant, no
+      // physics on the main thread -> no freeze). Only fall back to a capped
+      // force layout when positions are missing.
+      layout: hasPositions
+        ? { name: "preset", fit: true, padding: 50 }
+        : {
+            name: "cose", animate: false, fit: true, padding: 50,
+            nodeRepulsion: 4500, idealEdgeLength: 38, edgeElasticity: 120,
+            gravity: 0.35, numIter: heavy ? 150 : 350, randomize: true,
+          },
       wheelSensitivity: 0.2,
       pixelRatio: 1,
       textureOnViewport: true,

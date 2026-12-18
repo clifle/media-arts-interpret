@@ -175,8 +175,8 @@ ARTWORK_CONTEXT: dict[tuple[str, str], dict] = {
             "widely discussed in posthumanist theory."
         ),
         "sources": [
-            "https://eclass.uoa.gr/modules/document/file.php/THEATRE445/",
-            "https://hekint.org/2020/02/18/drawing-blood-depictions-of-transfusion-in-contemporary-arts/",
+            "https://melbourne.sciencegallery.com/blood-exhibits/may-the-horse-live-in-me",
+            "https://www.wired.com/2011/08/horse-blood-art/",
         ],
     },
     # --- Bioart ---
@@ -192,7 +192,7 @@ ARTWORK_CONTEXT: dict[tuple[str, str], dict] = {
         ),
         "sources": [
             "https://deweyhagborg.com/projects/stranger-visions",
-            "https://www.newscientist.com/article/dn23950-genetic-surveillance-art-shows-your-face-from-dna/",
+            "https://www.cnn.com/2013/09/04/tech/innovation/dna-face-sculptures/",
         ],
     },
     ("VIDA 14.0", "The great work of the metal lover"): {

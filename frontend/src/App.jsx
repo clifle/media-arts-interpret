@@ -5,7 +5,7 @@ import ArtworkView from "./ArtworkView.jsx";
 import GraphView from "./GraphView.jsx";
 import ConnectionsView from "./ConnectionsView.jsx";
 import About from "./About.jsx";
-import { Thumb } from "./Thumb.jsx";
+import { Thumb, imgUrl } from "./Thumb.jsx";
 
 function TopBar({ meta }) {
   return (
@@ -113,7 +113,7 @@ function Home({ artworks }) {
                 {a.images && a.images.length > 0 && (
                   <img
                     className="thumb-img"
-                    src={a.images[0].url}
+                    src={imgUrl(a.images[0].url)}
                     alt={a.title}
                     loading="lazy"
                     referrerPolicy="no-referrer"

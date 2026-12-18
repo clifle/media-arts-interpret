@@ -37,6 +37,23 @@ from app.platform.lens_engine import get_llm
 # so the baked readings travel with the repo.
 _CACHE_PATH = Path(__file__).resolve().parents[2] / "data/deploy/reading_cache.json"
 
+CONTEXT_SYSTEM = (
+    "You are a media-art historian writing a comprehensive, in-depth contextual "
+    "essay about ONE artwork and its maker(s). Relate the work's content to: "
+    "(1) the technology it uses and that technology's own history — including the "
+    "telecommunications and computing lineage (telephony, broadcast, data networks, "
+    "computing, robotics, biotech) that Fundación Telefónica's Patrimonio Tecnológico "
+    "archive documents; (2) the historical and cultural moment of its making; "
+    "(3) likely artistic influences, precedents and lineages (named movements, "
+    "artists or works where plausible); and (4) its place within the media-art "
+    "production of its period, especially the artificial-life / VIDA milieu. "
+    "Write grounded, specific prose — anchor claims to the work's date, place, "
+    "medium and documented features. Clearly mark informed art-historical inference "
+    "as such (e.g. 'this situates it alongside…'), and never fabricate specific "
+    "facts (exhibitions, prizes, quotes) not supported by the record. "
+    "Four short paragraphs, ~280–380 words, plain language, no headers."
+)
+
 SYSTEM = (
     "You are an art-theory interpretation engine producing a 'Critical reading' of a "
     "single artwork under a strict framework. For the requested Perspective×Method cell: "
@@ -74,6 +91,7 @@ class CriticalReading:
     pipeline: list[dict]
     related_works: list[dict] = field(default_factory=list)
     open_questions: str = ""
+    context_essay: str = ""
 
 
 class CriticalEngine:
@@ -203,6 +221,81 @@ class CriticalEngine:
             references=cell.references, text=text,
         )
 
+    def _context_essay_prompt(self, art: Artwork) -> str:
+        from app.platform.patrimonio import DOMAIN_LABELS, art_domains, art_era
+
+        date_raw = (art.creation_date.raw if art.creation_date else "") or ""
+        technique = art.extra.get("technique_tags", "")
+        desc = art.extra.get("description_en", "") or art.short_description or ""
+        domains = art_domains(technique, desc)
+        domain_labels = [DOMAIN_LABELS.get(d, d) for d in domains]
+        era = art_era(date_raw)
+
+        artists = ", ".join(p.name for p in art.people if p.role.value == "artist")
+        bio = art.extra.get("artist_bio", "")
+        related = self._related(art)
+        related_str = "; ".join(r["label"] for r in related) if related else "none documented"
+
+        tech_line = (
+            "Technological lineage it draws on (shared with Fundación Telefónica's "
+            f"Patrimonio Tecnológico archive): {', '.join(domain_labels)}."
+            if domain_labels else
+            "Technological lineage: infer from the medium/technique below."
+        )
+        era_line = (
+            f"Technological era / decade: {era} (the heritage archive holds "
+            "contemporaneous telecom and computing objects of that decade)."
+            if era else ""
+        )
+        return (
+            f"ARTWORK: \"{art.title}\" ({date_raw or 'date not documented'}, "
+            f"{art.country or 'place not documented'}).\n"
+            f"Artist(s): {artists or 'not documented'}.\n"
+            f"Medium/technique: {technique or 'not documented'}.\n"
+            f"Description on record: {desc or 'none'}\n"
+            f"Artist background on record: {bio or 'none'}\n"
+            f"Works sharing context in this collection: {related_str}.\n"
+            f"{tech_line}\n{era_line}\n\n"
+            "Write the comprehensive contextual essay as instructed: connect the "
+            "work's content to its technology and that technology's history, to the "
+            "historical moment, to likely influences and precedents, and to the "
+            "media-art production of its time."
+        )
+
+    def render_context_essay(self, art: Artwork) -> str:
+        """A longer, in-depth essay relating the work's content to its
+        technological and historical context, influences, and the media-art
+        production of its moment. Generated once per work and cached."""
+        key = self._cache_key(art, "context_essay_v1")
+        if self._provider == "openai" and key in self._cache:
+            return self._cache[key]
+        prompt = self._context_essay_prompt(art)
+        ctx_payload = {
+            "title": art.title,
+            "date": (art.creation_date.raw if art.creation_date else "") or "",
+            "country": art.country or "",
+            "description": art.extra.get("description_en", "") or art.short_description or "",
+            "lens_name": "Context & influences",
+            "lens_desc": "an in-depth contextual essay relating the work to its "
+                         "technology, history, influences and media-art milieu",
+        }
+        try:
+            text = self.llm.generate(CONTEXT_SYSTEM, prompt, ctx_payload)
+            from app.platform.lens_engine import FakeLLM
+            if self._provider == "openai" and not isinstance(self.llm, FakeLLM):
+                self._cache[key] = text
+                self._cache_dirty = True
+                import time as _t
+                _t.sleep(0.15)
+            return text
+        except Exception as e:  # noqa: BLE001
+            from app.platform.lens_engine import FakeLLM
+            if not getattr(self, "_warned", False):
+                print(f"  ! OpenAI call failed ({type(e).__name__}); drafting context "
+                      "essay (not cached) — re-run to generate it for real.")
+                self._warned = True
+            return FakeLLM().generate(CONTEXT_SYSTEM, prompt, ctx_payload)
+
     def render(self, art: Artwork, cells: Optional[list[str]] = None) -> CriticalReading:
         ctx = self._cell_context(art)
         # Only produce a reading when there is enough to interpret (task 5).
@@ -223,6 +316,9 @@ class CriticalEngine:
             )
         chosen = [c for c in MATRIX if (not cells or c.id in cells)]
         cell_readings = [self.render_cell(art, c, ctx) for c in chosen]
+        # Only generate the full contextual essay on a complete render (not when
+        # a single cell is requested, e.g. the browser-side per-cell button).
+        essay = self.render_context_essay(art) if not cells else ""
 
         control_checks = [
             {"name": n, "requirement": r, "source": s} for n, r, s in CONTROL_SKILLS
@@ -245,6 +341,7 @@ class CriticalEngine:
             pipeline=pipeline,
             related_works=self._related(art),
             open_questions=open_q,
+            context_essay=essay,
         )
 
 

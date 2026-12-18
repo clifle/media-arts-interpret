@@ -21,6 +21,16 @@ const PALETTES = [
   ["#e07a5f", "#3d1f17"],
 ];
 
+// Resolve an image reference to a loadable URL. Local images (downloaded into
+// the build, e.g. "img/abc.jpg") must be prefixed with Vite's BASE_URL so they
+// resolve under /media-arts-interpret/; absolute http(s) URLs pass through.
+export function imgUrl(u) {
+  if (!u) return "";
+  if (/^https?:\/\//i.test(u)) return u;
+  const base = import.meta.env.BASE_URL || "/";
+  return base.replace(/\/$/, "") + "/" + u.replace(/^\//, "");
+}
+
 export const Thumb = {
   css(id) {
     const h = hash(id || "x");
