@@ -4,6 +4,7 @@ import { api } from "./api.js";
 import ArtworkView from "./ArtworkView.jsx";
 import GraphView from "./GraphView.jsx";
 import ConnectionsView from "./ConnectionsView.jsx";
+import About from "./About.jsx";
 import { Thumb } from "./Thumb.jsx";
 
 function TopBar({ meta }) {
@@ -13,6 +14,7 @@ function TopBar({ meta }) {
       <nav className="topnav">
         <NavLink to="/" end>Catalogue</NavLink>
         <NavLink to="/graph">Visualisation</NavLink>
+        <NavLink to="/about">Collections</NavLink>
       </nav>
       {meta && (
         <span className="stat">
@@ -195,6 +197,7 @@ export default function App() {
         <Route path="/artwork/:id" element={<div className="wrap"><ArtworkView /></div>} />
         <Route path="/graph" element={<div className="wrap"><GraphView /></div>} />
         <Route path="/connections/:id" element={<div className="wrap"><ConnectionsView /></div>} />
+        <Route path="/about" element={<div className="wrap"><About /></div>} />
       </Routes>
     </>
   );

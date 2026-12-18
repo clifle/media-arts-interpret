@@ -155,6 +155,8 @@ export const api = {
 
   graph: async () => (await catalogue()).graph,
 
+  patrimonio: async () => (await catalogue()).patrimonio || null,
+
   // All connections of one node, grouped by the type of the connected node.
   connections: async (nodeId) => {
     const c = await catalogue();

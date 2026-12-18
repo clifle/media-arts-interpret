@@ -176,8 +176,12 @@ class CriticalEngine:
         else:
             try:
                 text = self.llm.generate(SYSTEM, prompt, ctx_payload)
-                # Only cache genuine OpenAI output — never a fallback draft.
-                if self._provider == "openai":
+                # Only cache genuine OpenAI output — never a FakeLLM draft, even
+                # when AI_PROVIDER=openai is set to READ the cache during an
+                # offline rebuild (the LLM may be monkeypatched to FakeLLM).
+                from app.platform.lens_engine import FakeLLM
+                is_genuine = self._provider == "openai" and not isinstance(self.llm, FakeLLM)
+                if is_genuine:
                     self._cache[key] = text
                     self._cache_dirty = True
                     # small pace to avoid burst rate-limits during bulk generation
