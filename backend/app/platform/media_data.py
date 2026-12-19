@@ -160,6 +160,17 @@ MEDIA: dict[tuple[str, str], list[dict]] = {
          "title": "The Central City — Stanza (project site)",
          "source": "https://thecentralcity.co.uk"},
     ],
+    ("VIDA 7.0", "Investigación semiótica del comportamiento cibernético"): [
+        {"type": "video", "provider": "vimeo", "id": "5226108",
+         "url": "https://vimeo.com/5226108",
+         "embed": "https://player.vimeo.com/video/5226108",
+         "title": "Semiotic Investigation into Cybernetic Behaviour — Jessica Field",
+         "source": "https://vimeo.com/5226108"},
+        {"type": "link",
+         "url": "https://www.jessicafield.ca/artificial-life-works",
+         "title": "Jessica Field — artificial-life works (artist site)",
+         "source": "https://www.jessicafield.ca/artificial-life-works"},
+    ],
     ("VIDA 15.0", "The Blind Robot"): [
         {"type": "video", "provider": "youtube", "id": "cVmlPvTcH2o",
          "url": "https://www.youtube.com/watch?v=cVmlPvTcH2o",

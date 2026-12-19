@@ -160,6 +160,27 @@ CURATED: dict[str, dict] = {
         "source": "https://fontcuberta.com/",
         "images": ["https://upload.wikimedia.org/wikipedia/commons/6/6e/Joan_Fontcuberta_dins_la_seva_exposici%C3%B3_Sputnik.jpg"],
     },
+    # --- Further VIDA works, verified from festival/artist pages ---
+    "Relazioni Emergenti": {
+        "source": "https://history.siggraph.org/artwork/plancton-art-studio-relazioni-emergenti/",
+        "images": ["https://history.siggraph.org/wp-content/uploads/2018/01/2000_PlanetorArtStudio_RelazioniEmergenti.jpg"],
+    },
+    "PaCo – Poeta Automático Callejero Online": {
+        "source": "https://www.elmundo.es/ariadna/2005/219/1106935051.html",
+        "images": ["https://e01-elmundo.uecdn.es/suplementos/imagenes/2005/01/28/1106935051_p.jpg"],
+    },
+    "Investigación semiótica del comportamiento cibernético": {
+        "source": "https://www.jessicafield.ca/artificial-life-works",
+        "images": ["https://images.squarespace-cdn.com/content/v1/6470c2b8f87bd549fe47effd/1686665728666-2XF8QTH0VEG9I16A12PU/Semiotic+Investigation+into+Cybernetic+Behaviour+SICB.jpg"],
+    },
+    "Healing Series": {
+        "source": "https://history.siggraph.org/experience/healing-series-by-knep/",
+        "images": ["https://history.siggraph.org/wp-content/uploads/2021/12/2004-ETech-05-Knep_Healing-Series-01.jpg"],
+    },
+    "Quorum Sensing": {
+        "source": "https://inrev.univ-paris8.fr/chu-yin-chen-pr",
+        "images": ["https://inrev.univ-paris8.fr/IMG/jpg/cyc_qs_3p.jpg"],
+    },
 }
 
 
