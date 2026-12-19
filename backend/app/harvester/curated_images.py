@@ -66,6 +66,100 @@ CURATED: dict[str, dict] = {
             "https://ars.electronica.art/aeblog/files/2013/10/blindrobot_03.jpg",
         ],
     },
+    # --- Early-edition VIDA works, images from artists'/festival pages (verified) ---
+    "Electric Sheep": {
+        "source": "https://scottdraves.com/sheep.html",
+        "images": [
+            "https://scottdraves.com/images/sheep-grid280.png",
+            "https://scottdraves.com/images/distributedrender.small.jpg",
+        ],
+    },
+    "Skeletal Reflections": {
+        "source": "http://www.amorphicrobotworks.org/skeletal-reflections",
+        "images": [
+            "https://images.squarespace-cdn.com/content/v1/57acb395e58c62449d47f5ab/1482273335050-8LJFYULU1RD05C5YZE3X/SkelliChicosharp.jpg",
+        ],
+    },
+    "Eden": {
+        "source": "https://users.monash.edu/~jonmc/projects/eden/eden.html",
+        "images": [
+            "https://users.monash.edu/~jonmc/projects/eden/Assets/ImageLib/K630_450.jpg",
+            "https://users.monash.edu/~jonmc/projects/eden/Assets/ImageLib/A630_180.jpg",
+        ],
+    },
+    "Spore 1.1": {
+        "source": "https://swamp.nu/projects/spore/",
+        "images": [
+            "https://images.squarespace-cdn.com/content/v1/5faac0bf539a36489f436207/1605051510985-9P18MQQUXNMIL7QRVGT1/1406_Spore-1.jpg",
+        ],
+    },
+    "Universal Whistling Machine": {
+        "source": "https://realtechsupport.org/projects/uwm.html",
+        "images": [
+            "https://realtechsupport.org/imgs/two_uwms.jpg",
+        ],
+    },
+    "Dog [Lab] 01": {
+        "source": "http://www.francecadet.com/doglab01_e.html",
+        "images": [
+            "http://www.francecadet.com/images/s_ID_robots_x7_en.jpg",
+            "http://www.francecadet.com/images/GFPpuppy.jpg",
+        ],
+    },
+    "The Central City": {
+        "source": "https://thecentralcity.co.uk",
+        "images": [
+            "https://thecentralcity.co.uk/images/1.jpg",
+            "https://thecentralcity.co.uk/images/2.jpg",
+        ],
+    },
+    "Ornamental Bug Garden": {
+        "source": "https://www.furtherfield.org/boredomresearch/",
+        "images": [
+            "https://www.furtherfield.org/wp-content/uploads/2005/09/obgdetailpr.jpg",
+        ],
+    },
+    "Dingir 2.0": {
+        "source": "https://cargocollective.com/ivordiosi/dingir-installation-1999-2001",
+        "images": [
+            "https://payload.cargocollective.com/1/18/587021/9401111/dingir_vida_promo3_746.jpg",
+        ],
+    },
+    # --- Joan Fontcuberta, "Sputnik" / Ivan Istochnikov series (1997) ---
+    # The catalogue lists the series' panels as separate records; each gets the
+    # most fitting representative image from the one work.
+    "Retrato oficial del cosmonauta Ivan Istochnikov": {
+        "source": "https://fontcuberta.com/",
+        "images": ["https://magazine.photoluxfestival.it/wp-content/uploads/2018/10/Fontcuberta_3.jpg"],
+    },
+    "Ivan y Kloka en su histórica actividad extravehicular": {
+        "source": "https://fontcuberta.com/",
+        "images": ["https://magazine.photoluxfestival.it/wp-content/uploads/2018/10/Fontcuberta_5.jpg"],
+    },
+    "Frente a su majestuosa nave, Ivan Istochnikov pronuncia un breve discurso ante periodistas y académicos": {
+        "source": "https://fontcuberta.com/",
+        "images": ["https://magazine.photoluxfestival.it/wp-content/uploads/2018/10/Fontcuberta_5.jpg"],
+    },
+    "Ivan Istochnikov se despide antes de subir a la nave": {
+        "source": "https://fontcuberta.com/",
+        "images": ["https://magazine.photoluxfestival.it/wp-content/uploads/2018/10/Fontcuberta_3.jpg"],
+    },
+    "El Soyuz 2 atraviesa las capas densas de la atmósfera": {
+        "source": "https://fontcuberta.com/",
+        "images": ["https://magazine.photoluxfestival.it/wp-content/uploads/2018/10/Fontcuberta_5.jpg"],
+    },
+    "El coronel Istochnikov visita el orfanato de los héroes de la Revolución, en Minsk": {
+        "source": "https://fontcuberta.com/",
+        "images": ["https://upload.wikimedia.org/wikipedia/commons/6/6e/Joan_Fontcuberta_dins_la_seva_exposici%C3%B3_Sputnik.jpg"],
+    },
+    "¿Broma póstuma o S.O.S. Desesperado? Un mensaje en el interior de una botella de vodka vaga por el cosmos": {
+        "source": "https://fontcuberta.com/",
+        "images": ["https://upload.wikimedia.org/wikipedia/commons/6/6e/Joan_Fontcuberta_dins_la_seva_exposici%C3%B3_Sputnik.jpg"],
+    },
+    "Estudio orográfico de una zona oriental del asteroide Kadok": {
+        "source": "https://fontcuberta.com/",
+        "images": ["https://upload.wikimedia.org/wikipedia/commons/6/6e/Joan_Fontcuberta_dins_la_seva_exposici%C3%B3_Sputnik.jpg"],
+    },
 }
 
 
@@ -80,13 +174,21 @@ def _name_for(url: str) -> str:
     return f"{h}{ext}"
 
 
-def _get(c: httpx.Client, url: str, tries: int = 6) -> bytes | None:
+_CT_EXT = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp",
+           "image/gif": ".gif"}
+
+
+def _get(c: httpx.Client, url: str, tries: int = 6) -> tuple[bytes, str] | None:
+    """Return (bytes, extension) for an image URL, or None. The extension is
+    taken from the response content-type (so a .jpg URL that actually serves
+    webp is saved as .webp and renders correctly)."""
     delay = 2.0
     for _ in range(tries):
         try:
             r = c.get(url)
-            if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
-                return r.content
+            ct = r.headers.get("content-type", "").split(";")[0].strip()
+            if r.status_code == 200 and ct.startswith("image/"):
+                return r.content, _CT_EXT.get(ct, ".jpg")
             if r.status_code in (429, 503):
                 time.sleep(delay)
                 delay = min(delay * 1.7, 20)
@@ -116,17 +218,21 @@ def run() -> None:
             existing = local.get(key, {}).get("images", [])
             curated_new = []
             for url in entry["images"]:
-                fname = _name_for(url)
-                fpath = _IMG_DIR / fname
-                if fpath.exists() and fpath.stat().st_size > 1000:
-                    curated_new.append({"local": f"img/{fname}", "source": entry["source"], "archive": url})
+                stem = hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
+                # reuse an already-downloaded file for this url (any extension)
+                existing_file = next(iter(_IMG_DIR.glob(f"{stem}.*")), None)
+                if existing_file and existing_file.stat().st_size > 1000:
+                    fn = existing_file.name
+                    curated_new.append({"local": f"img/{fn}", "source": entry["source"], "archive": url})
                     continue
-                data = _get(c, url)
-                if data:
-                    fpath.write_bytes(data)
+                got = _get(c, url)
+                if got:
+                    data, ext = got
+                    fn = f"{stem}{ext}"
+                    (_IMG_DIR / fn).write_bytes(data)
                     saved += 1
-                    curated_new.append({"local": f"img/{fname}", "source": entry["source"], "archive": url})
-                    print(f"  saved {title}: {fname}")
+                    curated_new.append({"local": f"img/{fn}", "source": entry["source"], "archive": url})
+                    print(f"  saved {title}: {fn}")
                 else:
                     print(f"  ! FAILED {title}: {url}")
                 time.sleep(0.5)
