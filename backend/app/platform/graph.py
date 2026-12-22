@@ -83,8 +83,11 @@ class KnowledgeGraph:
             iid = self._add_node(inst.id, "Institution", inst.name, relation=inst.relation)
             self.g.add_edge(a, iid, key="HELD_BY", rel="HELD_BY", relation=inst.relation)
 
-        # Statements
+        # Statements — the curatorial statement is excluded from the
+        # visualisation (per request); artist/producer statements are kept.
         for s in art.statements:
+            if s.type.value == "curatorial":
+                continue
             sid = self._add_node(
                 s.id, "Statement", f"{s.type.value} statement",
                 stype=s.type.value, text=s.text, author=s.author or "",
