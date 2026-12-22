@@ -181,6 +181,10 @@ CURATED: dict[str, dict] = {
         "source": "https://inrev.univ-paris8.fr/chu-yin-chen-pr",
         "images": ["https://inrev.univ-paris8.fr/IMG/jpg/cyc_qs_3p.jpg"],
     },
+    "Novus Extinctus": {
+        "source": "https://artcontext.org/novus/",
+        "images": ["https://artcontext.org/novus/img/robot/robot.jpg"],
+    },
 }
 
 

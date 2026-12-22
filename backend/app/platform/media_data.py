@@ -160,6 +160,12 @@ MEDIA: dict[tuple[str, str], list[dict]] = {
          "title": "The Central City — Stanza (project site)",
          "source": "https://thecentralcity.co.uk"},
     ],
+    ("VIDA 4.0", "Novus Extinctus"): [
+        {"type": "link",
+         "url": "https://artcontext.org/novus/",
+         "title": "Novus Extinctus — project page (Andy Deck, Fred Adam, Verónica Perales)",
+         "source": "https://artcontext.org/novus/"},
+    ],
     ("VIDA 7.0", "Investigación semiótica del comportamiento cibernético"): [
         {"type": "video", "provider": "vimeo", "id": "5226108",
          "url": "https://vimeo.com/5226108",
