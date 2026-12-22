@@ -3,6 +3,10 @@ import cytoscape from "cytoscape";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "./api.js";
 import { generateNodeNarrative, getKey, setKey } from "./criticalReading.js";
+import { saveOutput } from "./submit.js";
+import FeedbackBox from "./FeedbackBox.jsx";
+
+const GEN_MODEL = "gpt-4.1-mini";
 
 // Human labels for relationship types (shown on the edges).
 const REL = {
@@ -41,6 +45,8 @@ export default function ConnectionsView() {
       const text = await generateNodeNarrative(data.node, data.groups);
       setNarrative(text);
       setGenStatus("done");
+      saveOutput({ title: `${data.node.label} (${data.node.type})`,
+                   kind: "node-narrative", model: GEN_MODEL, text }).catch(() => {});
     } catch (e) {
       setGenStatus("error:" + (e.message || "failed"));
       if (e.message === "no-key") setAskKey(true);
@@ -186,6 +192,7 @@ export default function ConnectionsView() {
         <div className="panel">
           <h3 style={{ marginTop: 0 }}>Relational narrative · {node.label}</h3>
           <p className="reading">{narrative}</p>
+          <FeedbackBox context={`${node.label} (${node.type}) — relational narrative`} compact />
         </div>
       )}
 

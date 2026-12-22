@@ -1,0 +1,14 @@
+name = "media-arts-interpret"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# Public, non-secret config. Change REPO/BRANCH/ALLOW_ORIGIN if they differ.
+[vars]
+REPO = "clifle/media-arts-interpret"
+BRANCH = "main"
+ALLOW_ORIGIN = "https://clifle.github.io"
+
+# Secrets are NOT stored here. Set them once after deploy:
+#   wrangler secret put GH_TOKEN        # fine-grained token, Contents: R/W, this repo only
+#   wrangler secret put OWNER_EMAIL     # your email for notifications
+#   wrangler secret put RESEND_API_KEY  # optional: email provider key (resend.com)

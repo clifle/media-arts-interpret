@@ -49,6 +49,11 @@ jobs:
           # The gate password is baked into the build as a SHA-256 hash (not the
           # plaintext). Set the SITE_PASSWORD repo secret to enable the gate.
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          # Submission Worker URL (feedback + saving generated text to the repo).
+          # Set the VITE_SUBMIT_API repo *variable* to the deployed Worker URL,
+          # e.g. https://media-arts-interpret.<subdomain>.workers.dev
+          # Leave unset to disable the feedback/save features (site stays static).
+          VITE_SUBMIT_API: ${{ vars.VITE_SUBMIT_API }}
         run: |
           npm install
           npm run build

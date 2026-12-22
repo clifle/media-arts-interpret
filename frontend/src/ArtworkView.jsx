@@ -3,6 +3,10 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "./api.js";
 import { Thumb, imgUrl } from "./Thumb.jsx";
 import { generateReading, generateContextEssay, getKey, setKey } from "./criticalReading.js";
+import { saveOutput } from "./submit.js";
+import FeedbackBox from "./FeedbackBox.jsx";
+
+const GEN_MODEL = "gpt-4.1-mini"; // model used by the browser-side generators
 
 const ROLE_FIELDS = [
   ["artist", "Artists"],
@@ -49,7 +53,7 @@ export default function ArtworkView() {
     setGenStatus("running");
     setLiveCells([]);
     try {
-      await generateReading(
+      const cells = await generateReading(
         { title: art.title, date: art.creation_date?.raw, country: art.country,
           technique: art.extra?.technique_tags,
           artists: (art.people || []).filter((p) => p.role === "artist").map((p) => p.name),
@@ -57,6 +61,13 @@ export default function ArtworkView() {
         { onCell: (cell) => setLiveCells((prev) => [...(prev || []), cell]) }
       );
       setGenStatus("done");
+      // Persist the generated reading to the repo (critical-reading-output/)
+      // with date/time + LLM version. Non-fatal if the Worker isn't configured.
+      const body = cells
+        .map((c) => `## ${c.title}\n\n${c.text}`)
+        .join("\n\n");
+      saveOutput({ title: art.title, kind: "critical-reading", model: GEN_MODEL, text: body })
+        .catch(() => {});
     } catch (e) {
       setGenStatus("error:" + (e.message || "failed"));
       if (e.message === "no-key") setAskKey(true);
@@ -86,6 +97,8 @@ export default function ArtworkView() {
       });
       setLiveEssay(text);
       setEssayStatus("done");
+      saveOutput({ title: art.title, kind: "context-essay", model: GEN_MODEL, text })
+        .catch(() => {});
     } catch (e) {
       setEssayStatus("error:" + (e.message || "failed"));
       if (e.message === "no-key") setAskKeyEssay(true);
@@ -311,6 +324,7 @@ export default function ArtworkView() {
             {essayStatus.slice(6) === "no-key" ? "Enter your OpenAI key above." : essayStatus.slice(6)}
           </div>
         )}
+        <FeedbackBox context={`${art.title} — context & influences`} compact />
       </div>
 
       <div className="section-head" style={{ margin: "34px 0 12px" }}>
@@ -452,9 +466,14 @@ export default function ArtworkView() {
                 </div>
               </>
             )}
+            <FeedbackBox context={`${art.title} — critical reading`} />
           </div>
         </>
       )}
+
+      <div className="panel" style={{ background: "transparent", border: "none", padding: "8px 0" }}>
+        <FeedbackBox context={`${art.title} — page`} />
+      </div>
     </>
   );
 }
